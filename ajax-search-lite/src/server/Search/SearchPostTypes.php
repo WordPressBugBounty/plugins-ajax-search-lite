@@ -11,7 +11,9 @@ namespace WPDRMS\ASL\Search;
 \defined( 'ABSPATH' ) || exit; \defined( 'ASL_SCOPED' ) || ! \defined( 'ASL_PATH' ) || require_once ASL_PATH . 'vendor-prefixed/autoload.php';
 
 use WPDRMS\ASL\Compatibility\ORM\CompatibilityOptions;
+use WP_Post;
 use WPDRMS\ASL\Utils\AdvancedField\AdvancedFieldParser;
+use WPDRMS\ASL\Utils\PostContext;
 use WPDRMS\ASL\Utils\RequestLanguage;
 use AjaxSearchLite\Vendor\WPDRMS\Utils\Html;
 use AjaxSearchLite\Vendor\WPDRMS\Utils\MB;
@@ -1487,10 +1489,11 @@ class SearchPostTypes extends AbstractSearch {
 					'apply_the_content'  => $image_settings['apply_content_filter'],
 					'image_cropping'     => $image_settings['image_cropping'],
 				);
-				$r->image   = Post::parseImage($r, $image_args);
+				$r->image   = $this->resultImage($r, (int) $r->id, $image_args);
 				if ( $r->image === '' && $r->post_type === 'product_variation' && function_exists('wc_get_product') ) {
 					$wc_prod_var_o = wc_get_product( $r->id ); // @phpstan-ignore-line
-					$r->image      = Post::parseImage(wc_get_product( $wc_prod_var_o->get_parent_id() ), $image_args); // @phpstan-ignore-line
+					$parent_id     = (int) $wc_prod_var_o->get_parent_id(); // @phpstan-ignore-line
+					$r->image      = $this->resultImage(wc_get_product( $parent_id ), $parent_id, $image_args); // @phpstan-ignore-line
 				}
 			}
 		}
@@ -1658,7 +1661,7 @@ class SearchPostTypes extends AbstractSearch {
 						break;
 				}
 
-				$_content = Post::dealWithShortcodes($_content, $sd['shortcode_op'] === 'remove');
+				$_content = $this->resultShortcodes($_content, (int) $r->id, $sd['shortcode_op'] === 'remove');
 
 				if ( $_content !== '' ) {
 					break;
@@ -1677,11 +1680,12 @@ class SearchPostTypes extends AbstractSearch {
 			$r->content = $_content;
 
 			if ( !empty($sd['advdescriptionfield']) ) {
-				$cb = function ( $value, $field, $results, $field_args ) use ( $description_length, $sd, $s, $_s ) {
+				$result_id = (int) $r->id;
+				$cb        = function ( $value, $field, $results, $field_args ) use ( $description_length, $sd, $s, $_s, $result_id ) {
 					if ( strpos($field, 'html') !== false || ( isset($field_args['html']) && $field_args['html'] ) ) {
 						return $value;
 					}
-					$value      = Post::dealWithShortcodes($value, $sd['shortcode_op'] === 'remove');
+					$value      = $this->resultShortcodes($value, $result_id, $sd['shortcode_op'] === 'remove');
 					$strip_tags = $field_args['strip_tags'] ?? 1;
 					if ( !$strip_tags ) {
 						return $value;
@@ -1732,6 +1736,55 @@ class SearchPostTypes extends AbstractSearch {
 			restore_current_blog();
 			--$this->multisite_switch_count;
 		}
+	}
+
+	/**
+	 * Post::dealWithShortcodes() for a result's text. With "execute" the shortcodes run as on the result's
+	 * own page, with the result as the global post, and only when its author can place shortcodes; any
+	 * other result is handled as with "remove" (#175).
+	 *
+	 * @param string $content the result's text
+	 * @param int    $post_id the result
+	 * @param bool   $remove  the "remove" option
+	 */
+	private function resultShortcodes( string $content, int $post_id, bool $remove ): string {
+		if ( !$remove ) {
+			$post = get_post($post_id);
+			if ( $post instanceof WP_Post && PostContext::authorMayRunShortcodes($post) ) {
+				return PostContext::run(
+					$post,
+					static function () use ( $content ): string {
+						return Post::dealWithShortcodes($content, false);
+					}
+				);
+			}
+		}
+		return Post::dealWithShortcodes($content, true);
+	}
+
+	/**
+	 * Post::parseImage() for a result. Its "apply the_content" option runs the post body's shortcodes, so
+	 * the same rules as for the result's text apply (#175).
+	 *
+	 * @param object|false|null    $source     what Post::parseImage() reads the image from
+	 * @param int                  $post_id    the post the body belongs to
+	 * @param array<string, mixed> $image_args
+	 */
+	private function resultImage( $source, int $post_id, array $image_args ): string {
+		if ( empty($image_args['apply_the_content']) ) {
+			return Post::parseImage($source, $image_args); // @phpstan-ignore-line
+		}
+		$post = get_post($post_id);
+		if ( !( $post instanceof WP_Post ) || !PostContext::authorMayRunShortcodes($post) ) {
+			$image_args['apply_the_content'] = false;
+			return Post::parseImage($source, $image_args); // @phpstan-ignore-line
+		}
+		return PostContext::run(
+			$post,
+			static function () use ( $source, $image_args ): string {
+				return Post::parseImage($source, $image_args); // @phpstan-ignore-line
+			}
+		);
 	}
 
 	protected function deregisterShortcodes(): void {

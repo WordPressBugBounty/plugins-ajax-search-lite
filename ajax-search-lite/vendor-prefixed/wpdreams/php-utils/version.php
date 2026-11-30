@@ -26,5 +26,14 @@
  *         define, so they no longer end in a fatal error without them (#24). Text with no space
  *         to cut at (CJK, a long URL) keeps its first characters instead of becoming " ...". A
  *         length that is not a number no longer cuts at 0 or throws: no cut, or the default limit.
+ * 1.0.8 — Script::objectToInlineScript() in safe mode prints a string bare only when it is a plain
+ *         decimal ("1", "-2", "0.25"); any other numeric-looking string stays a string. A logged-in
+ *         user's REST nonce such as "0123e45678" printed bare was a JavaScript syntax error that
+ *         lost the whole inline object (wpdreams/ajax-search-pro#771).
+ * 1.0.9 — Str::anyToString() flattens only a JSON array or object; any other string comes back as typed.
+ *         On PHP 8.3+ a JSON scalar was decoded: a SKU "32.020" became "32.02", "true" became "" and a
+ *         20-digit code a float in exponent form, in search indexes and displayed field values
+ *         (#40, wpdreams/ajax-search-pro#774). Str::isJson() is unchanged; its docblock now says it
+ *         accepts JSON scalars.
  */
-return '1.0.7';
+return '1.0.9';

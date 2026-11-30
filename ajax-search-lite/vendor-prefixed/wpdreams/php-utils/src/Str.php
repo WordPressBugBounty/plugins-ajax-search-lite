@@ -198,11 +198,19 @@ class Str {
 			}
 
 			/**
+			 * Flatten a JSON array or object (PHP 8.3+). A JSON scalar is not decoded: a SKU
+			 * "32.020" would become 32.02, "true" a bool that ends up as "", a 20-digit code a
+			 * float (#40). Only text whose first non-whitespace character opens a container is
+			 * passed to json_validate().
+			 *
 			 * String check is required again, as only string is accepted for json_validate
 			 * and at this point it can be an array or object.
 			 */
-			if ( is_string($any) && function_exists('json_validate') && json_validate($any) ) {
-				$any = json_decode($any, true);
+			if ( is_string($any) && function_exists('json_validate') ) {
+				$first = substr( ltrim( $any, " \t\n\r" ), 0, 1 );
+				if ( ( $first === '{' || $first === '[' ) && json_validate($any) ) {
+					$any = json_decode($any, true);
+				}
 			}
 		}
 		if ( is_array( $any ) ) {
@@ -288,7 +296,9 @@ class Str {
 	}
 
 	/**
-	 * PHP 7.4 way of json_validate()
+	 * True when the string decodes to a truthy JSON value, scalars included: '123', 'true' and
+	 * '"x"' are JSON too. Not a json_validate() stand-in ('0', 'false', '[]' give false). A caller
+	 * that wants an array or object checks the decoded type itself.
 	 *
 	 * @param string $str
 	 * @return bool

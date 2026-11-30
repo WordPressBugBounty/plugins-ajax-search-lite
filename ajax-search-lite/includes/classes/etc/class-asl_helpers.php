@@ -33,7 +33,7 @@ if ( !class_exists('ASL_Helpers') ) {
 				// If the inline script was merged or moved by a minify, the object may already exist, so keep the properties
 				$script = "window.$object_name = typeof window.$object_name !== 'undefined' ? window.$object_name : {};";
 				foreach ( (array) $data as $key => $value ) {
-					if ( is_numeric($value) ) {
+					if ( is_int($value) || is_float($value) || self::isPlainDecimal($value) ) {
 						$script .= " window.$object_name.$key = $value;";
 					} elseif ( is_bool($value) ) {
 						if ( $value ) {
@@ -50,6 +50,19 @@ if ( !class_exists('ASL_Helpers') ) {
 			}
 
 			wp_add_inline_script($handle, $script, $position);
+		}
+
+		/**
+		 * A string that may print without quotes in safe mode: a plain decimal ("1", "-2", "0.25"), which
+		 * JavaScript reads as the number PHP sees. Any other string is_numeric() accepts stays a string:
+		 * "0123e45678" (a nonce can look like that) is a legacy octal literal followed by "e" in JavaScript,
+		 * a syntax error that loses the whole inline script, and "1e5", "0123" or " 5" become another
+		 * number or none (#177; php-utils 1.0.8 Script::objectToInlineScript() does the same).
+		 *
+		 * @param mixed $value
+		 */
+		private static function isPlainDecimal( $value ): bool {
+			return is_string($value) && preg_match('/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/D', $value) === 1;
 		}
 
 		/**

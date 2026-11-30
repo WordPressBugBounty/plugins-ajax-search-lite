@@ -5,7 +5,7 @@ Tags: search, better search, live search, product search, woocommerce search
 Requires at least: 3.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 4.14.8
+Stable tag: 4.14.9
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -139,6 +139,12 @@ notify the developers of this plugin.
 2. Administrator area – nice and smooth
 
 == Changelog ==
+= 4.14.9 =
+* Fixed: Security: hardened how shortcodes in search results content are run, reported by Patchstack
+* Fixed: Right after an update, only one request at a time runs the plugin's update tasks
+* Fixed: PHP 8.3 and later: number-like custom field values in advanced title and description fields are shown as typed again (19.90 no longer shows as 19.9)
+* Changed: The inline settings script quotes every value that isn't a plain number
+
 = 4.14.8 =
 * Fixed: Security issues, including shortcodes in the search phrase running on pages with the search block, reported by Patchstack
 * Fixed: Hardened how the search query and the advanced title and description fields are built

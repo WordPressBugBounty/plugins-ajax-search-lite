@@ -4,7 +4,7 @@
     'name' => 'wpdreams/ajax-search-lite',
     'pretty_version' => 'dev-main',
     'version' => 'dev-main',
-    'reference' => 'cfcb6bd36c225c024354d14dee20aa7716673588',
+    'reference' => '5e1cc5520e02fa65febb6289726fc50dc096c7e8',
     'type' => 'project',
     'install_path' => __DIR__ . '/../',
     'aliases' => 
@@ -28,9 +28,9 @@
     ),
     'wpdreams/php-utils' => 
     array (
-      'pretty_version' => 'v1.0.7',
-      'version' => '1.0.7.0',
-      'reference' => '5c1db6be5a4db20b8405b041937376f46be7d0bb',
+      'pretty_version' => 'v1.0.9',
+      'version' => '1.0.9.0',
+      'reference' => '45323ffddc367e2285d58defaca856de62ebff7a',
       'type' => 'library',
       'install_path' => __DIR__ . '/../wpdreams/php-utils',
       'aliases' => 

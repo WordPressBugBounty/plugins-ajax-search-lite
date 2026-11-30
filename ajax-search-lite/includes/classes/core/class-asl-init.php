@@ -5,6 +5,7 @@ use WPDRMS\ASL\Analytics\ORM\AnalyticsOptions;
 use WPDRMS\ASL\Cache\ORM\CacheOptions;
 use WPDRMS\ASL\Cache\ResultsCacheService;
 use WPDRMS\ASL\Compatibility\ORM\CompatibilityOptions;
+use WPDRMS\ASL\Core\ActivationLock;
 use WPDRMS\ASL\Search\RequestOptions;
 use WPDRMS\ASL\Statistics\StatisticsService;
 
@@ -55,10 +56,18 @@ class WD_ASL_Init {
 	 *  Checks if the user correctly updated the plugin and fixes if not
 	 */
 	public function safety_check() {
-		$curr_stored_ver = get_option('asl_version', 0);
-		// Run the re-activation actions if this is actually a newer version
-		if ( intval($curr_stored_ver) !== ASL_CURRENT_VERSION ) {
-			$this->activate();
+		// Another request is running this update's activation, so this one leaves it to that (#176)
+		if ( !ActivationLock::claim() ) {
+			return;
+		}
+		try {
+			$curr_stored_ver = get_option('asl_version', 0);
+			// Run the re-activation actions if this is actually a newer version
+			if ( intval($curr_stored_ver) !== ASL_CURRENT_VERSION ) {
+				$this->activate();
+			}
+		} finally {
+			ActivationLock::release();
 		}
 	}
 
