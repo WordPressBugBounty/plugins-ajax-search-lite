@@ -322,6 +322,23 @@ if ( !defined('ABSPATH') ) {
 		</div>
 		<div class="item" wd-disable-on="override_default_results:0">
 			<?php
+			new wpdreamsYesNo(
+				'override_keep_query_filters',
+				__("Keep the theme's and other plugins' filters on the results page?", 'ajax-search-lite'),
+				$sd['override_keep_query_filters']
+			);
+			?>
+			<p class="descMsg">
+				<?php
+				esc_html_e(
+					"Narrows the results page's own query to the matches, so filters from the theme, WooCommerce and filter plugins keep working, and the page uses the theme's own results count. Turn it off to have the plugin build the results page itself, as before 4.14.10. Filters that load their results with their own AJAX request are not affected either way, and the counts some filter widgets show come from WordPress's own search, so they can differ from the results.",
+					'ajax-search-lite'
+				);
+				?>
+			</p>
+		</div>
+		<div class="item" wd-disable-on="override_default_results:0;override_keep_query_filters:1" wd-conditional-logic="or">
+			<?php
 			new wpdreamsTextSmall(
 				'results_per_page',
 				__('Results count per page?', 'ajax-search-lite'),

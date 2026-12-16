@@ -316,8 +316,9 @@ class StatisticsRoute extends AbstractRest {
 			if ( !$options->status->value ) {
 				return new WP_REST_Response(null, 204);
 			}
-			$params = $request->get_json_params();
-			StatisticsService::instance()->registerCachedSearchesQueries( $params );
+			// SECURITY: what a search found counts only when the search response signed it
+			$params = CachedSearchToken::verify( $request->get_json_params() );
+			StatisticsService::instance()->registerCachedSearchesQueries( is_array($params) ? $params : array() );
 			return new WP_REST_Response(
 				null,
 				200

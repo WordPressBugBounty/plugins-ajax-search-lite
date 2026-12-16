@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2.
 msgid ""
 msgstr ""
-"Project-Id-Version: Ajax Search Lite 4.14.9\n"
+"Project-Id-Version: Ajax Search Lite 4.14.10\n"
 "Report-Msgid-Bugs-To: https://github.com/WPDreams/ajax-search-lite\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T13:26:51+00:00\n"
+"POT-Creation-Date: 2026-12-15T17:03:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ajax-search-lite\n"
@@ -418,27 +418,35 @@ msgstr ""
 msgid "Autocomplete feature will try to help the user finish what is being typed into the search box."
 msgstr ""
 
-#: backend/tabs/instance/general/autocomplete.php:20
+#: backend/tabs/instance/general/autocomplete.php:17
+msgid "Privacy: the visitor's browser asks Google for the suggestions as they type, which sends what they type and their IP address to Google."
+msgstr ""
+
+#: backend/tabs/instance/general/autocomplete.php:21
 msgid "Turn on google search keyword suggestions?"
 msgstr ""
 
-#: backend/tabs/instance/general/autocomplete.php:22
+#: backend/tabs/instance/general/autocomplete.php:23
 msgid "Keyword suggestions appear when no results match the keyword."
 msgstr ""
 
-#: backend/tabs/instance/general/autocomplete.php:28
+#: backend/tabs/instance/general/autocomplete.php:24
+msgid "Privacy: your server asks Google for the suggestions, which sends the search phrase to Google."
+msgstr ""
+
+#: backend/tabs/instance/general/autocomplete.php:30
 msgid "Max. keyword length"
 msgstr ""
 
-#: backend/tabs/instance/general/autocomplete.php:32
+#: backend/tabs/instance/general/autocomplete.php:34
 msgid "The length of each suggestion in characters. 30-60 is a good number to avoid too long suggestions."
 msgstr ""
 
-#: backend/tabs/instance/general/autocomplete.php:38
+#: backend/tabs/instance/general/autocomplete.php:40
 msgid "Max. keywords count"
 msgstr ""
 
-#: backend/tabs/instance/general/autocomplete.php:47
+#: backend/tabs/instance/general/autocomplete.php:49
 msgid "Google suggestions language"
 msgstr ""
 
@@ -589,14 +597,22 @@ msgid "Might not work with some Themes."
 msgstr ""
 
 #: backend/tabs/instance/general/behavior.php:327
+msgid "Keep the theme's and other plugins' filters on the results page?"
+msgstr ""
+
+#: backend/tabs/instance/general/behavior.php:333
+msgid "Narrows the results page's own query to the matches, so filters from the theme, WooCommerce and filter plugins keep working, and the page uses the theme's own results count. Turn it off to have the plugin build the results page itself, as before 4.14.10. Filters that load their results with their own AJAX request are not affected either way, and the counts some filter widgets show come from WordPress's own search, so they can differ from the results."
+msgstr ""
+
+#: backend/tabs/instance/general/behavior.php:344
 msgid "Results count per page?"
 msgstr ""
 
-#: backend/tabs/instance/general/behavior.php:331
+#: backend/tabs/instance/general/behavior.php:348
 msgid "The number of results per page, on the results page."
 msgstr ""
 
-#: backend/tabs/instance/general/behavior.php:334
+#: backend/tabs/instance/general/behavior.php:351
 msgid ""
 "WARNING: This should be set to the same as the number of results originally displayed on the results page!\n"
 "        Most themes use the system option found on the General Options -> Reading submenu, which is 10 by default.\n"
@@ -2047,7 +2063,7 @@ msgid "This option will reset all the plugin options to the defaults. Use this o
 msgstr ""
 
 #: build/js/maintenance.js:106
-msgid "All plugin options will reset to defaults (performance, compatibility, analytics)"
+msgid "All plugin options will reset to defaults (compatibility, analytics, cache and statistics)"
 msgstr ""
 
 #: build/js/maintenance.js:106
@@ -2056,6 +2072,10 @@ msgstr ""
 
 #: build/js/maintenance.js:106
 msgid "The database tables, contents and the files will not be deleted either."
+msgstr ""
+
+#: build/js/maintenance.js:106
+msgid "While Ajax Search Pro is installed, the analytics, cache and statistics settings are kept, as the two plugins share them."
 msgstr ""
 
 #: build/js/maintenance.js:106
@@ -2080,6 +2100,10 @@ msgstr ""
 
 #: build/js/maintenance.js:106
 msgid "The database tables, contents and the files will be deleted"
+msgstr ""
+
+#: build/js/maintenance.js:106
+msgid "While Ajax Search Pro is installed, the analytics, cache and statistics settings, the results cache and the recorded searches are kept, as the two plugins share them."
 msgstr ""
 
 #: build/js/maintenance.js:106

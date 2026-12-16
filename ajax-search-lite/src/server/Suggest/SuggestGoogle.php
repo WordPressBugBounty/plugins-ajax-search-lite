@@ -4,6 +4,7 @@ namespace WPDRMS\ASL\Suggest;
 \defined( 'ABSPATH' ) || exit; \defined( 'ASL_SCOPED' ) || ! \defined( 'ASL_PATH' ) || require_once ASL_PATH . 'vendor-prefixed/autoload.php';
 
 use Exception;
+use WPDRMS\ASL\Search\SearchQuery;
 use WPDRMS\ASL\Utils\RequestLanguage;
 use AjaxSearchLite\Vendor\WPDRMS\Utils\MB;
 use AjaxSearchLite\Vendor\WPDRMS\Utils\Str;
@@ -36,10 +37,19 @@ class SuggestGoogle extends AbstractSuggest {
 			$this->url = 'https://suggestqueries.google.com/complete/search?output=toolbar&oe=utf-8&client=toolbar&hl=' . rawurlencode($lang) . '&q=';
 		}
 
-		$this->url = apply_filters('asl/suggestions/google/url', $this->url, $args);
+		$this->url = SearchQuery::stringOr(apply_filters('asl/suggestions/google/url', $this->url, $args), $this->url);
 	}
 
 	public function getKeywords( string $q ): array {
+		$keywords = $this->fetchKeywords($q);
+		return SearchQuery::arrayOr(apply_filters('asl/suggestions/google/results', $keywords, $q), $keywords);
+	}
+
+	/**
+	 * @param string $q The typed phrase
+	 * @return string[]
+	 */
+	private function fetchKeywords( string $q ): array {
 		$qf       = str_replace(' ', '+', $q);
 		$response = wp_remote_get(
 			$this->url . rawurlencode($qf),
@@ -49,7 +59,7 @@ class SuggestGoogle extends AbstractSuggest {
 			) 
 		);
 		if ( is_wp_error( $response ) || !isset($response['body']) ) {
-			return apply_filters('asl/suggestions/google/results', array(), $q);
+			return array();
 		} else {
 			$data = $response['body'];
 		}
@@ -63,7 +73,7 @@ class SuggestGoogle extends AbstractSuggest {
 				$suggestions === false ||
 				!isset($suggestions->{'CompleteSuggestion'})
 			) {
-				return apply_filters('asl/suggestions/google/results', array(), $q);
+				return array();
 			}
 
 			$suggestions = json_decode(
@@ -93,14 +103,9 @@ class SuggestGoogle extends AbstractSuggest {
 					}
 				}
 			}
-			$res = array_slice($res, 0, $this->args['maxCount']);
-			if ( count($res) > 0 ) {
-				return apply_filters('asl/suggestions/google/results', $res, $q);
-			} else {
-				return apply_filters('asl/suggestions/google/results', array(), $q);
-			}
+			return array_slice($res, 0, $this->args['maxCount']);
 		} catch ( Exception $e ) {
-			return apply_filters('asl/suggestions/google/results', array(), $q);
+			return array();
 		}
 	}
 }

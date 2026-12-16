@@ -355,6 +355,7 @@ external_global_namespaceObject.AslPlugin.prototype.hideLoader = function() {
 
 
 
+
 "use strict";
 const other_ASL = window.ASL;
 external_global_namespaceObject.AslPlugin.prototype.loadASLFonts = function() {
@@ -373,7 +374,7 @@ external_global_namespaceObject.AslPlugin.prototype.loadASLFonts = function() {
 };
 external_global_namespaceObject.AslPlugin.prototype.updateHref = function() {
   if (this.o.trigger.update_href && !this.usingLiveLoader()) {
-    let url = this.getStateURL() + (this.resultsOpened ? "&asl_s=" : "&asl_ls=") + this.n("text").val();
+    let url = this.getStateURL() + (this.resultsOpened ? "&asl_s=" : "&asl_ls=") + (0,external_utils_namespaceObject.nicePhrase)(this.n("text").val());
     history.replaceState("", "", url.replace(location.origin, ""));
   }
 };
@@ -630,7 +631,7 @@ external_global_namespaceObject.AslPlugin.prototype.scrollToResults = function()
 const statistics_ASL = window.ASL;
 let _timer;
 const _queue = [];
-function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, userId = 0, cached = 0) {
+function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, userId = 0, cached = 0, statisticsToken = "") {
   if (!statistics_ASL.statistics?.enabled || !statistics_ASL.rest_url) return;
   _queue.push({
     phrase,
@@ -640,7 +641,9 @@ function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, u
     found_results: foundResults,
     user_id: userId,
     suggested: 0,
-    cached
+    cached,
+    // The server's signature of what the search found, without it the search is recorded as finding nothing
+    statistics_token: statisticsToken
   });
   clearTimeout(_timer);
   _timer = setTimeout(() => {
@@ -662,6 +665,7 @@ function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, u
 
 ;// ./src/client/plugin/core/actions/search.ts
 /* unused harmony import specifier */ var search_AslPlugin;
+
 
 
 
@@ -705,6 +709,9 @@ external_global_namespaceObject.AslPlugin.prototype.search = function() {
     options: $this.n("searchsettings").find("form").serialize(),
     asl_req_json: 1
   };
+  if (search_ASL.statistics?.enabled) {
+    data.asl_device = (0,external_utils_namespaceObject.searchDevice)();
+  }
   data = external_utils_namespaceObject.Hooks.applyFilters("asl/search/data", data);
   if (JSON.stringify(data) === JSON.stringify($this.lastSearchData)) {
     if (!$this.resultsOpened)
@@ -826,10 +833,11 @@ external_global_namespaceObject.AslPlugin.prototype.search = function() {
           registerLiveSearchStatistics(
             $this.n("text").val(),
             $this.o.id,
-            $this.n("searchsettings").find("input[name=device]").val() || "desktop",
+            (0,external_utils_namespaceObject.searchDevice)(),
             resp.full_results_count ?? 0,
             search_ASL.statistics?.uid ?? 0,
-            1
+            1,
+            resp.statistics_token ?? ""
           );
           if ($this.isRedirectToFirstResult()) {
             $this.doRedirectToFirstResult();
@@ -1154,6 +1162,11 @@ external_global_namespaceObject.AslPlugin.prototype._initEnterEvent = function()
     $this.keycode = e.keyCode || e.which;
     $this.ktype = e.type;
     if ($this.keycode == 13) {
+      if ($this.enterOpenedRow) {
+        $this.enterOpenedRow = false;
+        clearTimeout($this.timeouts.search);
+        return;
+      }
       clearTimeout(rt);
       rt = setTimeout(function() {
         enterRecentlyPressed = false;
@@ -1209,6 +1222,9 @@ external_global_namespaceObject.AslPlugin.prototype.initNavigationEvents = funct
   let $this = this;
   let handler = function(e) {
     let keycode = e.keyCode || e.which;
+    if (keycode == 13) {
+      $this.enterOpenedRow = false;
+    }
     if (
       // @ts-ignore
       external_DoMini_default()(".item", $this.n("resultsDiv")).length > 0 && $this.n("resultsDiv").css("display") != "none" && $this.o.resultstype == "vertical"
@@ -1216,6 +1232,10 @@ external_global_namespaceObject.AslPlugin.prototype.initNavigationEvents = funct
       if (keycode == 40 || keycode == 38) {
         let $hovered = $this.n("resultsDiv").find(".item.hovered");
         $this.n("text").trigger("blur", []);
+        const focused = document.activeElement;
+        if (focused && ["search", "searchsettings", "resultsDiv"].some((node) => $this.n(node).get(0)?.contains(focused))) {
+          $this.n("text").get(0).focus({ preventScroll: true });
+        }
         if ($hovered.length == 0) {
           $this.n("resultsDiv").find(".item").first().addClass("hovered");
         } else {
@@ -1236,17 +1256,18 @@ external_global_namespaceObject.AslPlugin.prototype.initNavigationEvents = funct
         }
         e.stopPropagation();
         e.preventDefault();
-        if (!$this.n("resultsDiv").find(".resdrg .item.hovered").inViewPort(50, $this.n("resultsDiv").get(0))) {
-          let n = $this.n("resultsDiv").find(".resdrg .item.hovered").get(0);
-          if (n != null && typeof n.scrollIntoView != "undefined") {
-            n.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
-          }
-        }
+        $this.n("resultsDiv").find(".resdrg .item.hovered").get(0)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
       }
-      if (keycode == 13 && $this.n("resultsDiv").find(".item.hovered").length > 0) {
-        e.stopPropagation();
-        e.preventDefault();
-        $this.n("resultsDiv").find(".item.hovered a.asl_res_url").get(0).click();
+      if (keycode == 13) {
+        const focused = document.activeElement;
+        const input = $this.n("text").get(0);
+        const link = $this.n("resultsDiv").find(".item.hovered a.asl_res_url").get(0);
+        if (link && (!focused || focused === document.body || focused === input)) {
+          e.stopPropagation();
+          e.preventDefault();
+          $this.enterOpenedRow = focused === input;
+          link.click();
+        }
       }
     }
   };

@@ -30,6 +30,33 @@ class CacheData extends Model {
 	}
 
 	/**
+	 * Writes an entry in one statement, over the existing one if there is any.
+	 *
+	 * The model's save() looks for the row first and then inserts or updates it: two requests caching the same
+	 * search at once both found no row, both inserted, and the second one failed with a "Duplicate entry" error.
+	 *
+	 * @param string $hash    Max 14 characters
+	 * @param string $content Empty for FileHybridCache, which keeps the content in a file
+	 * @param string $scope   '' for the visitors' entries, a logged-in user's own scope otherwise
+	 */
+	public static function upsert( string $hash, string $content = '', string $scope = '' ): bool {
+		global $wpdb;
+		// The values are sent twice: MySQL 8.0.20+ deprecates VALUES(), MariaDB and MySQL 5.7 do not know its replacement
+		$result = $wpdb->query( // phpcs:ignore
+			$wpdb->prepare(
+				'INSERT INTO ' . self::getTableName() . ' (hash, content, scope) VALUES (%s, %s, %s) ' . // phpcs:ignore
+				'ON DUPLICATE KEY UPDATE content = %s, scope = %s, created_at = CURRENT_TIMESTAMP',
+				$hash,
+				$content,
+				$scope,
+				$content,
+				$scope
+			)
+		);
+		return $result !== false;
+	}
+
+	/**
 	 * The visitors' entries, and the given scope's own: never another user's. The newest first.
 	 *
 	 * @param string $scope

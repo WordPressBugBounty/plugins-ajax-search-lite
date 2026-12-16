@@ -6,6 +6,7 @@ use WPDRMS\ASL\Cache\ORM\CacheOptions;
 use WPDRMS\ASL\Cache\ResultsCacheService;
 use WPDRMS\ASL\Compatibility\ORM\CompatibilityOptions;
 use WPDRMS\ASL\Core\ActivationLock;
+use WPDRMS\ASL\Maintenance\SharedData;
 use WPDRMS\ASL\Search\RequestOptions;
 use WPDRMS\ASL\Statistics\StatisticsService;
 
@@ -433,7 +434,11 @@ class WD_ASL_Init {
 		);
 		foreach ( $options as $o ) {
 			delete_option($o);
+			// The same on a single site, some of them are stored for the whole network on a multisite
+			delete_site_option($o);
 		}
+		CompatibilityOptions::instance()->load();
+		SharedData::removeSettings();
 
 		if ( $trigger_activate ) {
 			$this->activate();
@@ -449,16 +454,22 @@ class WD_ASL_Init {
 			'asl_options',
 			'asl_version',
 			'asl_debug_data',
+			'asl_results_cache_scope_purged',
+			'_asl_pll_strings',
 		);
 		foreach ( $options as $o ) {
 			delete_option($o);
+			delete_site_option($o);
 		}
 
-		// Database
+		// Database and the results cache
 		wd_asl()->db->delete();
-		StatisticsService::instance()->dropTables();
+		SharedData::removeData();
 
-		// Deactivate
+		// Deactivate, the function is not loaded in a REST request
+		if ( !function_exists('deactivate_plugins') ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
 		deactivate_plugins(ASL_FILE);
 	}
 

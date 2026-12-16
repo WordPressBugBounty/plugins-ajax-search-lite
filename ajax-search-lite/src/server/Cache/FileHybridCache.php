@@ -84,20 +84,23 @@ class FileHybridCache implements Cache {
 			$this->file_manager->write($this->cache_path . 'index.php', "<?php\n// Silence is golden.\n");
 		}
 
-		$this->delete($key);
-
-		$is_written = $this->file_manager->write($file_path, $content);
+		/*
+		 * The old entry stays until the new one is complete: another request may be reading it, with the super file
+		 * cache the web server does, so the file is written under another name and takes the place of the old one.
+		 */
+		$new_path   = $this->cache_path . $key . '.' . wp_generate_password(8, false) . self::EXTENSION;
+		$is_written = $this->file_manager->write($new_path, $content);
+		if ( $is_written && !@rename($new_path, $file_path) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged
+			// Where WordPress writes files over FTP, PHP itself may not be allowed to rename them
+			$this->file_manager->delFile($new_path);
+			$is_written = $this->file_manager->write($file_path, $content);
+		}
 		if ( !$is_written ) {
+			$this->delete($key);
 			return false;
 		}
 
-		CacheData::create(
-			array(
-				'hash'  => $key,
-				'scope' => $scope,
-			)
-		);
-		return true;
+		return CacheData::upsert($key, '', $scope);
 	}
 
 	/**

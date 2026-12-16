@@ -888,7 +888,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   detectIOS: function() { return /* binding */ detectIOS; },
 /* harmony export */   deviceType: function() { return /* binding */ deviceType; },
 /* harmony export */   isMobile: function() { return /* binding */ isMobile; },
-/* harmony export */   isTouchDevice: function() { return /* binding */ isTouchDevice; }
+/* harmony export */   isTouchDevice: function() { return /* binding */ isTouchDevice; },
+/* harmony export */   searchDevice: function() { return /* binding */ searchDevice; }
 /* harmony export */ });
 
 const deviceType = () => {
@@ -901,6 +902,7 @@ const deviceType = () => {
     return "desktop";
   }
 };
+const searchDevice = () => isTouchDevice() ? deviceType() : "desktop";
 const detectIOS = () => {
   if (typeof window.navigator != "undefined" && typeof window.navigator.userAgent != "undefined")
     return window.navigator.userAgent.match(/(iPod|iPhone|iPad)/) != null;
@@ -1781,6 +1783,8 @@ class AslPlugin {
   lastSearchData = {};
   ktype = "";
   keycode = 0;
+  // Enter in the search field opened the row picked with the arrow keys, its return action stays out
+  enterOpenedRow = false;
   _usingLiveLoader = void 0;
   nodes = {};
   documentEventHandlers = [];
@@ -2254,6 +2258,7 @@ AslPlugin.prototype.hideLoader = function() {
 
 
 
+
 "use strict";
 const other_ASL = window.ASL;
 AslPlugin.prototype.loadASLFonts = function() {
@@ -2272,7 +2277,7 @@ AslPlugin.prototype.loadASLFonts = function() {
 };
 AslPlugin.prototype.updateHref = function() {
   if (this.o.trigger.update_href && !this.usingLiveLoader()) {
-    let url = this.getStateURL() + (this.resultsOpened ? "&asl_s=" : "&asl_ls=") + this.n("text").val();
+    let url = this.getStateURL() + (this.resultsOpened ? "&asl_s=" : "&asl_ls=") + (0,other.nicePhrase)(this.n("text").val());
     history.replaceState("", "", url.replace(location.origin, ""));
   }
 };
@@ -2533,7 +2538,7 @@ var cache = __webpack_require__(842);
 const statistics_ASL = window.ASL;
 let _timer;
 const _queue = [];
-function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, userId = 0, cached = 0) {
+function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, userId = 0, cached = 0, statisticsToken = "") {
   if (!statistics_ASL.statistics?.enabled || !statistics_ASL.rest_url) return;
   _queue.push({
     phrase,
@@ -2543,7 +2548,9 @@ function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, u
     found_results: foundResults,
     user_id: userId,
     suggested: 0,
-    cached
+    cached,
+    // The server's signature of what the search found, without it the search is recorded as finding nothing
+    statistics_token: statisticsToken
   });
   clearTimeout(_timer);
   _timer = setTimeout(() => {
@@ -2565,6 +2572,7 @@ function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, u
 
 ;// ./src/client/plugin/core/actions/search.ts
 /* unused harmony import specifier */ var search_AslPlugin;
+
 
 
 
@@ -2608,6 +2616,9 @@ AslPlugin.prototype.search = function() {
     options: $this.n("searchsettings").find("form").serialize(),
     asl_req_json: 1
   };
+  if (search_ASL.statistics?.enabled) {
+    data.asl_device = (0,device.searchDevice)();
+  }
   data = hooks_filters.Hooks.applyFilters("asl/search/data", data);
   if (JSON.stringify(data) === JSON.stringify($this.lastSearchData)) {
     if (!$this.resultsOpened)
@@ -2729,10 +2740,11 @@ AslPlugin.prototype.search = function() {
           registerLiveSearchStatistics(
             $this.n("text").val(),
             $this.o.id,
-            $this.n("searchsettings").find("input[name=device]").val() || "desktop",
+            (0,device.searchDevice)(),
             resp.full_results_count ?? 0,
             search_ASL.statistics?.uid ?? 0,
-            1
+            1,
+            resp.statistics_token ?? ""
           );
           if ($this.isRedirectToFirstResult()) {
             $this.doRedirectToFirstResult();
@@ -3057,6 +3069,11 @@ AslPlugin.prototype._initEnterEvent = function() {
     $this.keycode = e.keyCode || e.which;
     $this.ktype = e.type;
     if ($this.keycode == 13) {
+      if ($this.enterOpenedRow) {
+        $this.enterOpenedRow = false;
+        clearTimeout($this.timeouts.search);
+        return;
+      }
       clearTimeout(rt);
       rt = setTimeout(function() {
         enterRecentlyPressed = false;
@@ -3112,6 +3129,9 @@ AslPlugin.prototype.initNavigationEvents = function() {
   let $this = this;
   let handler = function(e) {
     let keycode = e.keyCode || e.which;
+    if (keycode == 13) {
+      $this.enterOpenedRow = false;
+    }
     if (
       // @ts-ignore
       domini_default()(".item", $this.n("resultsDiv")).length > 0 && $this.n("resultsDiv").css("display") != "none" && $this.o.resultstype == "vertical"
@@ -3119,6 +3139,10 @@ AslPlugin.prototype.initNavigationEvents = function() {
       if (keycode == 40 || keycode == 38) {
         let $hovered = $this.n("resultsDiv").find(".item.hovered");
         $this.n("text").trigger("blur", []);
+        const focused = document.activeElement;
+        if (focused && ["search", "searchsettings", "resultsDiv"].some((node) => $this.n(node).get(0)?.contains(focused))) {
+          $this.n("text").get(0).focus({ preventScroll: true });
+        }
         if ($hovered.length == 0) {
           $this.n("resultsDiv").find(".item").first().addClass("hovered");
         } else {
@@ -3139,17 +3163,18 @@ AslPlugin.prototype.initNavigationEvents = function() {
         }
         e.stopPropagation();
         e.preventDefault();
-        if (!$this.n("resultsDiv").find(".resdrg .item.hovered").inViewPort(50, $this.n("resultsDiv").get(0))) {
-          let n = $this.n("resultsDiv").find(".resdrg .item.hovered").get(0);
-          if (n != null && typeof n.scrollIntoView != "undefined") {
-            n.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
-          }
-        }
+        $this.n("resultsDiv").find(".resdrg .item.hovered").get(0)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
       }
-      if (keycode == 13 && $this.n("resultsDiv").find(".item.hovered").length > 0) {
-        e.stopPropagation();
-        e.preventDefault();
-        $this.n("resultsDiv").find(".item.hovered a.asl_res_url").get(0).click();
+      if (keycode == 13) {
+        const focused = document.activeElement;
+        const input = $this.n("text").get(0);
+        const link = $this.n("resultsDiv").find(".item.hovered a.asl_res_url").get(0);
+        if (link && (!focused || focused === document.body || focused === input)) {
+          e.stopPropagation();
+          e.preventDefault();
+          $this.enterOpenedRow = focused === input;
+          link.click();
+        }
       }
     }
   };

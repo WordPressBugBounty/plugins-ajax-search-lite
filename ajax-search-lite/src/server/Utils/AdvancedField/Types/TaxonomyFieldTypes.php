@@ -5,6 +5,7 @@ namespace WPDRMS\ASL\Utils\AdvancedField\Types;
 use stdClass;
 use WP_Error;
 use WP_Term;
+use WPDRMS\ASL\Search\SearchQuery;
 
 class TaxonomyFieldTypes extends AbstractWooCommerceBase implements AdvancedFieldTypeInterface {
 	protected string $taxonomy;
@@ -69,7 +70,11 @@ class TaxonomyFieldTypes extends AbstractWooCommerceBase implements AdvancedFiel
 			return '';
 		}
 
-		$terms = apply_filters('asl/utils/advanced-field/field-types/taxonomy/terms', $terms, $args, $this->result);
+		$terms = SearchQuery::arrayOr(
+			apply_filters('asl/utils/advanced-field/field-types/taxonomy/terms', $terms, $args, $this->result),
+			$terms
+		);
+		$terms = array_filter($terms, static fn( $term ) => $term instanceof WP_Term);
 
 		$term_style = $this->term_color ? " style='color:" . esc_attr($this->term_color) . ";'" : '';
 		$terms      = array_filter(

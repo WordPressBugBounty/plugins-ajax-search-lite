@@ -14,12 +14,14 @@ if ( !defined('ABSPATH') ) {
 	new wpdreamsYesNo('autocomplete', __('Turn on google search autocomplete?', 'ajax-search-lite'), $sd['autocomplete']);
 ?>
 	<p class="descMsg"><?php esc_html_e('Autocomplete feature will try to help the user finish what is being typed into the search box.', 'ajax-search-lite'); ?></p>
+	<p class="descMsg"><?php esc_html_e('Privacy: the visitor\'s browser asks Google for the suggestions as they type, which sends what they type and their IP address to Google.', 'ajax-search-lite'); ?></p>
 </div>
 <div class="item">
 <?php
 	new wpdreamsYesNo('kw_suggestions', __('Turn on google search keyword suggestions?', 'ajax-search-lite'), $sd['kw_suggestions']);
 ?>
 	<p class="descMsg"><?php esc_html_e('Keyword suggestions appear when no results match the keyword.', 'ajax-search-lite'); ?></p>
+	<p class="descMsg"><?php esc_html_e('Privacy: your server asks Google for the suggestions, which sends the search phrase to Google.', 'ajax-search-lite'); ?></p>
 </div>
 <div class="item">
 <?php

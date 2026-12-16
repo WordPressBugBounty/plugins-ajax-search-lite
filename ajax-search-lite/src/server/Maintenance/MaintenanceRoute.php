@@ -20,7 +20,8 @@ class MaintenanceRoute extends AbstractRest {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'reset' ),
-				'permission_callback' => array( $this, 'allowOnlyAdmins' ),
+				// The settings it resets are stored for the whole network
+				'permission_callback' => array( $this, 'allowOnlyNetworkAdmins' ),
 			)
 		);
 

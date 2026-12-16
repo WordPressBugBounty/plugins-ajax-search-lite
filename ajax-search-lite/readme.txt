@@ -4,8 +4,8 @@ Donate link: http://wp-dreams.com
 Tags: search, better search, live search, product search, woocommerce search
 Requires at least: 3.5
 Requires PHP: 7.4
-Tested up to: 7.1
-Stable tag: 4.14.9
+Tested up to: 7.2
+Stable tag: 4.14.10
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -139,6 +139,23 @@ notify the developers of this plugin.
 2. Administrator area – nice and smooth
 
 == Changelog ==
+= 4.14.10 =
+* New: Results page: with the search override on, filters from the theme, WooCommerce and filter plugins keep working, and the page uses the theme's own results count per page. On by default, turn it off with the "Keep the theme's and other plugins' filters on the results page?" option
+* Fixed: Statistics: searches from phones and tablets are recorded as such, no longer as desktop ones
+* Fixed: Statistics: searches answered from the results cache are recorded with the number of results the server found
+* Fixed: Enter on a focused result link or on "More results" opens that link, not the row picked earlier with the arrow keys
+* Fixed: A row picked with the arrow keys also opens on Enter after a click on the magnifier or a filter
+* Fixed: The arrow keys no longer scroll the whole page while the picked row is in sight
+* Fixed: A phrase with &, #, % or + is kept whole in the page address
+* Fixed: Two visitors searching for the same phrase at the same moment no longer cause a "Duplicate entry" database error
+* Fixed: Reset also resets the analytics, cache and statistics settings. Reset and Wipe leave what is shared with Ajax Search Pro alone while it is installed
+* Fixed: On a multisite only a network administrator can reset the plugin, as its settings are shared by every site
+* Fixed: A results page opened with orderby=rating is sorted by the rating without WooCommerce's product search too
+* Fixed: A code snippet that returns nothing from one of the plugin's filters no longer stops the page with a fatal error
+* Fixed: A taxonomy filter with "exclude" and without "allow_empty", added in code, leaves out posts that have no term of that taxonomy
+* Fixed: Removing duplicate results no longer takes minutes on sites with tens of thousands of matches
+* Changed: Tested with WordPress 7.2
+
 = 4.14.9 =
 * Fixed: Security: hardened how shortcodes in search results content are run, reported by Patchstack
 * Fixed: Right after an update, only one request at a time runs the plugin's update tasks

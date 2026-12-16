@@ -888,7 +888,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   detectIOS: function() { return /* binding */ detectIOS; },
 /* harmony export */   deviceType: function() { return /* binding */ deviceType; },
 /* harmony export */   isMobile: function() { return /* binding */ isMobile; },
-/* harmony export */   isTouchDevice: function() { return /* binding */ isTouchDevice; }
+/* harmony export */   isTouchDevice: function() { return /* binding */ isTouchDevice; },
+/* harmony export */   searchDevice: function() { return /* binding */ searchDevice; }
 /* harmony export */ });
 
 const deviceType = () => {
@@ -901,6 +902,7 @@ const deviceType = () => {
     return "desktop";
   }
 };
+const searchDevice = () => isTouchDevice() ? deviceType() : "desktop";
 const detectIOS = () => {
   if (typeof window.navigator != "undefined" && typeof window.navigator.userAgent != "undefined")
     return window.navigator.userAgent.match(/(iPod|iPhone|iPad)/) != null;
@@ -1781,6 +1783,8 @@ class AslPlugin {
   lastSearchData = {};
   ktype = "";
   keycode = 0;
+  // Enter in the search field opened the row picked with the arrow keys, its return action stays out
+  enterOpenedRow = false;
   _usingLiveLoader = void 0;
   nodes = {};
   documentEventHandlers = [];

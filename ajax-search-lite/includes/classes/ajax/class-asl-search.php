@@ -78,10 +78,10 @@ if ( !class_exists('WD_ASL_Search_Handler') ) {
 			if ( count($results) <= 0 && isset($sd['kw_suggestions']) && $sd['kw_suggestions'] ) {
 				$results = $asl_query->kwSuggestions();
 			} elseif ( count($results) > 0 ) {
-				$results = apply_filters('asl_only_non_keyword_results', $results, $id, $s, $asl_query->getArgs());
+				$results = SearchQuery::arrayOr(apply_filters('asl_only_non_keyword_results', $results, $id, $s, $asl_query->getArgs()), $results);
 			}
 
-			$results = apply_filters('asl_ajax_results', $results, $id, $s, $sd);
+			$results = SearchQuery::arrayOr(apply_filters('asl_ajax_results', $results, $id, $s, $sd), $results);
 
 			do_action('asl_after_search', $s, $results, $id);
 
@@ -106,8 +106,10 @@ if ( !class_exists('WD_ASL_Search_Handler') ) {
 			);
 
 			if ( $is_new_client ) {
+				// SECURITY: signs what the browser reports when it serves this response from the cache
+				$response['statistics_token'] = \WPDRMS\ASL\Statistics\CachedSearchToken::sign($s, (int) $asl_query->found_posts);
 				// Allow cache/statistics services to hook in (new feature, new clients only).
-				$response = apply_filters('asp/ajax/search/response', $response, $id, $s, $options, $call_num, '');
+				$response = SearchQuery::arrayOr(apply_filters('asp/ajax/search/response', $response, $id, $s, $options, $call_num, ''), $response);
 				ASL_Helpers::prepareAjaxHeaders('application/json');
 				print wp_json_encode($response); // phpcs:ignore
 			} else {

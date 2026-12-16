@@ -171,6 +171,8 @@ class AdvancedFieldParser {
 						$val = $this->user_type_field_factory->create($field, $field_args, $result)->process();
 					}
 					$val = apply_filters('asl/utils/advanced-field/raw_value', $val, $field, $result, $field_args);
+					// Another type renders as an empty field, like on the value filters below
+					$val = is_scalar($val) ? (string) $val : '';
 				}
 
 				// For the recursive call to break, if any of the fields is empty

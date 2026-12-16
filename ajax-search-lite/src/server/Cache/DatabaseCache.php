@@ -50,16 +50,7 @@ class DatabaseCache implements Cache {
 	 */
 	public function set( string $key, string $content, string $scope = '' ): bool {
 		$this->checkKey($key);
-		$this->delete($key);
-
-		CacheData::create(
-			array(
-				'hash'    => $key,
-				'content' => $content,
-				'scope'   => $scope,
-			)
-		);
-		return true;
+		return CacheData::upsert($key, $content, $scope);
 	}
 
 	/**

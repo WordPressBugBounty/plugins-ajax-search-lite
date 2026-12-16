@@ -725,8 +725,13 @@ class SearchPostTypes extends AbstractSearch {
 		ORDER BY $args_orderby p_type_priority ASC, $orderby_primary, $orderby_secondary, id DESC
 		LIMIT $query_limit";
 
-		$querystr      = apply_filters('asl_query_cpt', $this->query, $args, $args['_id'], $args['_ajax_search']);
+		$querystr      = SearchQuery::stringOr(
+			apply_filters('asl_query_cpt', $this->query, $args, $args['_id'], $args['_ajax_search']),
+			$this->query
+		);
 		$all_pageposts = $wpdb->get_results( $querystr ); // @phpcs:ignore
+		// null for an empty query
+		$all_pageposts = is_array($all_pageposts) ? $all_pageposts : array();
 
 		// Get the real count, up to 500
 		$this->results_count = count($all_pageposts);
@@ -783,10 +788,13 @@ class SearchPostTypes extends AbstractSearch {
 			'post_primary_order'   => 'relevance DESC',
 			'post_secondary_order' => 'post_date DESC',
 		);
+		// The rating is a field only the search for it selects (SearchOverride::getAdditionalArgs())
+		$selected = is_array($args['cpt_query']) && is_string($args['cpt_query']['fields'] ?? null) ? $args['cpt_query']['fields'] : '';
+		$rating   = strpos($selected, 'as average_rating') !== false ? '|average_rating' : '';
 		foreach ( $orders as $order => $default ) {
 			if (
 				!is_string($args[ $order ]) ||
-				!preg_match('/^(?:(?:relevance|post_title|post_date|menu_order|customfp|customfs|id) (?:ASC|DESC)|RAND\(\))$/D', $args[ $order ])
+				!preg_match("/^(?:(?:relevance|post_title|post_date|menu_order|customfp|customfs|id$rating) (?:ASC|DESC)|RAND\(\))$/D", $args[ $order ])
 			) {
 				$args[ $order ] = $default;
 			}
@@ -854,7 +862,7 @@ class SearchPostTypes extends AbstractSearch {
 					EXISTS (
 						SELECT 1
 						FROM $wpdb->term_relationships AS tr
-						LEFT JOIN $wpdb->term_taxonomy AS tt ON (tr.term_taxonomy_id = tt.term_taxonomy_id AND tt.taxonomy = '$taxonomy')
+						INNER JOIN $wpdb->term_taxonomy AS tt ON (tr.term_taxonomy_id = tt.term_taxonomy_id AND tt.taxonomy = '$taxonomy')
 						WHERE tr.object_id = $post_id_field
 					)
 					AND NOT EXISTS (
@@ -1283,8 +1291,11 @@ class SearchPostTypes extends AbstractSearch {
 							$diff = 0;
 							switch ( $order ) {
 								case 'average_rating DESC':
-									// ceil() is very important here!! as this expects 1, 0, -1 but no values inbetween
-									$diff = ceil( (float) $b->average_rating - (float) $a->average_rating);
+									// Averages are often less than one apart, the sort expects whole numbers
+									$diff = (float) $b->average_rating <=> (float) $a->average_rating;
+									break;
+								case 'average_rating ASC':
+									$diff = (float) $a->average_rating <=> (float) $b->average_rating;
 									break;
 								/** @noinspection PhpDuplicateSwitchCaseBodyInspection */
 								case 'relevance DESC':
@@ -1681,8 +1692,11 @@ class SearchPostTypes extends AbstractSearch {
 
 			if ( !empty($sd['advdescriptionfield']) ) {
 				$result_id = (int) $r->id;
-				$cb        = function ( $value, $field, $results, $field_args ) use ( $description_length, $sd, $s, $_s, $result_id ) {
-					if ( strpos($field, 'html') !== false || ( isset($field_args['html']) && $field_args['html'] ) ) {
+				$cb        = function ( $value, $field = '', $results = null, $field_args = array() ) use ( $description_length, $sd, $s, $_s, $result_id ) {
+					if (
+						!is_string($value) || !is_string($field) ||
+						strpos($field, 'html') !== false || ( isset($field_args['html']) && $field_args['html'] )
+					) {
 						return $value;
 					}
 					$value      = $this->resultShortcodes($value, $result_id, $sd['shortcode_op'] === 'remove');

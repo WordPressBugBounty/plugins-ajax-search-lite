@@ -38,6 +38,30 @@ if ( !class_exists('WD_ASL_Filters') ) {
 				'args'     => 2,
 			),
 			array(
+				'filter'   => 'pre_get_posts',
+				'handler'  => array( 'SearchOverride', 'narrowQuery' ),
+				'priority' => 999999999,
+				'args'     => 1,
+			),
+			array(
+				'filter'   => 'posts_search',
+				'handler'  => array( 'SearchOverride', 'narrowSearch' ),
+				'priority' => 999999999,
+				'args'     => 2,
+			),
+			array(
+				'filter'   => 'posts_orderby',
+				'handler'  => array( 'SearchOverride', 'narrowOrder' ),
+				'priority' => 999999999,
+				'args'     => 2,
+			),
+			array(
+				'filter'   => 'posts_pre_query',
+				'handler'  => array( 'SearchOverride', 'noteAnsweredElsewhere' ),
+				'priority' => 999999999,
+				'args'     => 2,
+			),
+			array(
 				'filter'   => 'page_link',
 				'handler'  => array( 'SearchOverride', 'fixUrls' ),
 				'priority' => 999999999,

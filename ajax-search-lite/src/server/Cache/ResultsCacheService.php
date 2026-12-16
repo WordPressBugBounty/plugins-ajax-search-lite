@@ -64,8 +64,8 @@ class ResultsCacheService {
 
 		add_filter(
 			'asp/ajax/search/response',
-			function ( array $response, int $id, string $s, array $options, int $call_num, $autop ) {
-				if ( !self::cacheable() ) {
+			function ( $response, $id = null, $s = null, $options = null, $call_num = null, $autop = '' ) {
+				if ( !is_array($response) || !self::isSearch($id, $s, $options, $call_num) || !self::cacheable() ) {
 					return $response;
 				}
 				$new_response = array_merge(
@@ -101,7 +101,10 @@ class ResultsCacheService {
 
 		add_filter(
 			'asp/ajax/search/custom_output',
-			function ( string $output, int $id, string $s, array $options, int $call_num, $autop ) {
+			function ( $output, $id = null, $s = null, $options = null, $call_num = null, $autop = '' ) {
+				if ( !self::isSearch($id, $s, $options, $call_num) ) {
+					return $output;
+				}
 				if ( !self::cacheable() ) {
 					return '';
 				}
@@ -119,6 +122,19 @@ class ResultsCacheService {
 			999,
 			6
 		);
+	}
+
+	/**
+	 * Whether the arguments of a hook are the ones the search request passes. Other code may fire the hook
+	 * with anything.
+	 *
+	 * @param mixed $id
+	 * @param mixed $s
+	 * @param mixed $options
+	 * @param mixed $call_num
+	 */
+	private static function isSearch( $id, $s, $options, $call_num ): bool {
+		return is_int($id) && is_string($s) && is_array($options) && is_int($call_num);
 	}
 
 	/**

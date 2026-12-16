@@ -43,6 +43,7 @@ function asl_do_init_options() {
 		'post_status'                       => 'publish',
 		'override_default_results'          => 1,
 		'override_method'                   => 'get',
+		'override_keep_query_filters'       => 1,
 		'res_live_search'                   => 0,
 		'res_live_selector'                 => '#main',
 		'res_live_trigger_type'             => 1,

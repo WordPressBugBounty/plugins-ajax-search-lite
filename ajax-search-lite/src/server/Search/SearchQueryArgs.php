@@ -902,11 +902,11 @@ class SearchQueryArgs implements ArrayAccess {
 
 
 	/**
-	 * The presumed device type from which the search was initiated from
+	 * The device type to record the search with in the statistics, empty to tell it from the request
 	 *
-	 * @var "desktop"|"tablet"|"phone" $device_type
+	 * @var ""|"desktop"|"tablet"|"phone" $device_type
 	 */
-	public string $device_type = "desktop";
+	public string $device_type = '';
 
 	/**
 	 * Number of the consecutive ajax requests with the same configuration triggered by

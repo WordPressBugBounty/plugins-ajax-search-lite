@@ -2,6 +2,8 @@
 /* Prevent direct access */
 defined('ABSPATH') or die("You can't access this file directly.");
 
+use WPDRMS\ASL\Search\SearchQuery;
+
 /**
  * Class WD_ASL_Instances
  *
@@ -112,7 +114,8 @@ class WD_ASL_Instances {
 	public function update( $id = 0, $data = array() ) {
 
 		$this->refresh = true;
-		$data          = apply_filters('asl_save_search_instance_options', $data);
+		// A snippet with a forgotten return would save nothing over every setting
+		$data = SearchQuery::arrayOr(apply_filters('asl_save_search_instance_options', $data), (array) $data);
 
 		return update_option('asl_options', $data);
 	}

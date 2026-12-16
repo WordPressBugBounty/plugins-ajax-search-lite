@@ -4,7 +4,7 @@
     'name' => 'wpdreams/ajax-search-lite',
     'pretty_version' => 'dev-main',
     'version' => 'dev-main',
-    'reference' => '5e1cc5520e02fa65febb6289726fc50dc096c7e8',
+    'reference' => '964f3ba41a47e14a06a8f7b36899a8ff21f238f6',
     'type' => 'project',
     'install_path' => __DIR__ . '/../',
     'aliases' => 

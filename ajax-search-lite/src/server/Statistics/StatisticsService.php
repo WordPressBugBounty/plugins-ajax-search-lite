@@ -109,12 +109,15 @@ class StatisticsService {
 	 *
 	 * @uses apply_filters('asp/search/override/args', array $args, array $data);
 	 *
-	 * @param array $args
-	 * @param array $data
-	 * @return array
+	 * @param mixed $args
+	 * @param mixed $data
+	 * @return mixed
 	 */
-	public function searchOverrideArgsHook( array $args, array $data ) {
-		if ( class_exists('SitePress') && $data['override_count'] === 0 ) {
+	public function searchOverrideArgsHook( $args, $data = array() ) {
+		if ( !is_array($args) || !is_array($data) ) {
+			return $args;
+		}
+		if ( class_exists('SitePress') && ( $data['override_count'] ?? null ) === 0 ) {
 			$args['record_statistics'] = false;
 		}
 		return $args;
@@ -124,13 +127,13 @@ class StatisticsService {
 	/**
 	 * @uses apply_filters('asp/search/results', $results, SearchQueryArgs $args, SearchQuery $query);
 	 *
-	 * @param array           $results
-	 * @param SearchQueryArgs $args
-	 * @param SearchQuery     $query
-	 * @return array
+	 * @param mixed $results
+	 * @param mixed $args    SearchQueryArgs when a search fires the hook
+	 * @param mixed $query   SearchQuery when a search fires the hook
+	 * @return mixed
 	 */
-	public function registerSearchAndResultsHook( array $results, SearchQueryArgs $args, ASP_SearchQuery $query ) {
-		if ( !$args->record_statistics ) {
+	public function registerSearchAndResultsHook( $results, $args = null, $query = null ) {
+		if ( !( $args instanceof SearchQueryArgs ) || !( $query instanceof ASP_SearchQuery ) || !$args->record_statistics ) {
 			return $results;
 		}
 
@@ -172,16 +175,7 @@ class StatisticsService {
 		if ( is_multisite() ) {
 			$search->blog_id = get_current_blog_id();
 		}
-		switch ( $args->device_type ) {
-			case 'tablet':
-				$search->device_type = 2;
-				break;
-			case 'mobile':
-				$search->device_type = 3;
-				break;
-			default:
-				$search->device_type = 1;
-		}
+		$search->device_type = SearchDevice::fromRequest($args->device_type);
 		if ( $args->_wpml_lang !== '' ) {
 			$search->lang = $args->_wpml_lang;
 		} elseif ( $args->_polylang_lang !== '' ) {
@@ -200,7 +194,19 @@ class StatisticsService {
 		return $results;
 	}
 
-	public function registerCachedSearchesQueriesHook( string $output, int $id, string $s, array $options, int $call_num, $autop ): string {
+	/**
+	 * @param mixed $output
+	 * @param mixed $id
+	 * @param mixed $s
+	 * @param mixed $options
+	 * @param mixed $call_num
+	 * @param mixed $autop
+	 * @return mixed
+	 */
+	public function registerCachedSearchesQueriesHook( $output, $id = null, $s = null, $options = null, $call_num = null, $autop = '' ) {
+		if ( !is_string($output) || !is_int($id) || !is_string($s) || !is_array($options) || !is_int($call_num) ) {
+			return $output;
+		}
 		$data = json_decode($output, true);
 		if ( empty($data) ) {
 			return $output;
@@ -209,7 +215,7 @@ class StatisticsService {
 			'phrase'        => $s,
 			'page'          => $call_num + 1,
 			'asp_id'        => $id,
-			'device_type'   => $options['device'] ?? '',
+			'device_type'   => SearchDevice::fromRequest(),
 			'lang'          => $data['lang'] ?? '',
 			'found_results' => $data['full_results_count'] ?? 0,
 			'suggested'     => isset($data['suggested']) ? (int) $data['suggested'] : 0,
@@ -286,25 +292,7 @@ class StatisticsService {
 				$search->blog_id = get_current_blog_id();
 			}
 
-			if ( isset($search_data['device_type']) ) {
-				if ( is_numeric($search_data['device_type']) ) {
-					$search->device_type = intval($search_data['device_type']);
-					$search->device_type = max(1, min(3, $search->device_type));
-				} else {
-					switch ( $search_data['device_type'] ) {
-						case 'tablet':
-							$search->device_type = 2;
-							break;
-						case 'mobile':
-							$search->device_type = 3;
-							break;
-						default:
-							$search->device_type = 1;
-					}
-				}
-			} else {
-				$search->device_type = 1;
-			}
+			$search->device_type = SearchDevice::fromReport($search_data['device_type'] ?? null);
 
 			// A language code that fits the column (VARCHAR(5)), anything else would fail the insert
 			if (

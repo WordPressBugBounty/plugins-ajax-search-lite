@@ -3,7 +3,7 @@
 Plugin Name: Ajax Search Lite
 Plugin URI: http://wp-dreams.com
 Description: The lite version of the most powerful ajax powered search engine for WordPress.
-Version: 4.14.9
+Version: 4.14.10
 Author: Ernest Marcinko
 License: GPLv2
 Author URI: http://wp-dreams.com
@@ -33,8 +33,8 @@ define(
 		str_replace('http://', 'https://', plugin_dir_url(__FILE__)) : plugin_dir_url(__FILE__)
 );
 define('ASL_URL_NP', str_replace(array( 'http://', 'https://' ), '//', plugin_dir_url(__FILE__)));
-define('ASL_CURRENT_VERSION', 4791);
-define('ASL_CURR_VER_STRING', '4.14.9');
+define('ASL_CURRENT_VERSION', 4792);
+define('ASL_CURR_VER_STRING', '4.14.10');
 define('ASL_DEBUG', 0);
 
 // The one and most important global
@@ -62,8 +62,10 @@ if ( file_exists( $asl_shared_bootstrap ) ) {
 			// 1.0.3 Html::escCSS() so custom CSS can't end its <style> element,
 			// 1.0.4 BFI_Thumb_1_3::thumb() only reads a file inside the uploads or the theme folder (no "../"),
 			// 1.0.6 Post::parseImage() tries the next image source when one finds no image (#155),
-			// 1.0.7 Str::truncateAtWord(), the cut for every title, description and suggestion (#154).
-			wpdrms_shared_require_version( 'php-utils', '1.0.7', 'Ajax Search Lite' );
+			// 1.0.7 Str::truncateAtWord(), the cut for every title, description and suggestion (#154),
+			// 1.0.9 Str::anyToString() decodes only JSON arrays and objects, so on PHP 8.3+ a number-like custom
+			// field value in an advanced title or description prints as typed (19.90, not 19.9) (#174).
+			wpdrms_shared_require_version( 'php-utils', '1.0.9', 'Ajax Search Lite' );
 
 			// Surface shared-library conflicts on the modern admin pages (which hide admin_notices).
 			// Guarded: when an older admin-ui copy is loaded the class is absent — the require_version

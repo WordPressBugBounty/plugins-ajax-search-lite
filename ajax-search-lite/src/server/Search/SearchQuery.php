@@ -63,15 +63,77 @@ class SearchQuery {
 
 		$this->preProcessArgs();
 
-		$this->args = apply_filters('asl_query_args', $this->args, $search_id, $options);
+		$filtered = apply_filters('asl_query_args', $this->args, $search_id, $options);
+		if ( $filtered instanceof SearchQueryArgs ) {
+			$this->args = $filtered;
+		}
 		do_action('asl_before_search', $this->args['s']);
 
-		$this->args['s'] = apply_filters('asl_search_phrase_before_cleaning', $this->args['s']);
+		$this->args['s'] = self::stringOr(apply_filters('asl_search_phrase_before_cleaning', $this->args['s']), $this->args['s']);
 		$this->args['s'] = Str::clear($this->args['s']);
-		$this->args['s'] = apply_filters('asl_search_phrase_after_cleaning', $this->args['s']);
+		$this->args['s'] = self::stringOr(apply_filters('asl_search_phrase_after_cleaning', $this->args['s']), $this->args['s']);
 
 		$this->processArgs();
 		$this->get_posts();
+	}
+
+	/**
+	 * What a snippet returned from a filter whose value is an array, or the value the filter was given:
+	 * a snippet that returns another type (a forgotten return is null) changes nothing.
+	 *
+	 * @param mixed        $filtered
+	 * @param array<mixed> $value
+	 * @return array<mixed>
+	 */
+	public static function arrayOr( $filtered, array $value ): array {
+		return is_array($filtered) ? $filtered : $value;
+	}
+
+	/**
+	 * The same for a filter whose value is a string
+	 *
+	 * @param mixed  $filtered
+	 * @param string $value
+	 * @return string
+	 */
+	public static function stringOr( $filtered, string $value ): string {
+		return is_scalar($filtered) ? (string) $filtered : $value;
+	}
+
+	/**
+	 * Keeps the first result of each site and id, in the original order, re-indexed from 0.
+	 *
+	 * One pass over a map of seen keys: an empty or broad phrase on a results page loads every match.
+	 *
+	 * @param array<mixed> $results
+	 * @return array<int, mixed>
+	 */
+	public static function dropDuplicateResults( array $results ): array {
+		$seen = array();
+		$kept = array();
+		foreach ( $results as $result ) {
+			// isset(), as filters may add objects with magic properties
+			$key = self::duplicateKey(isset($result->id) ? $result->id : null) . '_' .
+				self::duplicateKey(isset($result->blogid) ? $result->blogid : null);
+			if ( isset($seen[ $key ]) ) {
+				continue;
+			}
+			$seen[ $key ] = true;
+			$kept[]       = $result;
+		}
+		return $kept;
+	}
+
+	/**
+	 * Numbers and number-like strings by their integer value ('12' and 12 are one post), other strings as they are
+	 *
+	 * @param mixed $value
+	 */
+	private static function duplicateKey( $value ): string {
+		if ( is_numeric($value) ) {
+			return (string) (int) $value;
+		}
+		return is_string($value) ? $value : '';
 	}
 
 	private function preProcessArgs(): void {
@@ -351,7 +413,7 @@ class SearchQuery {
 
 		// Allow even empty phrases, it should not be limited via server side
 		$this->final_phrases[] = $s;
-		$this->final_phrases   = apply_filters('asl_final_phrases', $this->final_phrases);
+		$this->final_phrases   = self::arrayOr(apply_filters('asl_final_phrases', $this->final_phrases), $this->final_phrases);
 
 		$logics = array( $args->keyword_logic );
 		if ( !empty($args->secondary_logic) && $args->secondary_logic !== 'none' && $args->_call_num === 0 ) {
@@ -481,8 +543,8 @@ class SearchQuery {
 		$results_count_adjust = 0;  // Count the changes in results count when using filters
 
 		$rca                   = count($ra['allpageposts']);
-		$ra['allpageposts']    = apply_filters('asl_pagepost_results', $ra['allpageposts'], $args->_id, $args);
-		$ra['allpageposts']    = apply_filters('asl_cpt_results', $ra['allpageposts'], $args->_id, $args);
+		$ra['allpageposts']    = self::arrayOr(apply_filters('asl_pagepost_results', $ra['allpageposts'], $args->_id, $args), $ra['allpageposts']);
+		$ra['allpageposts']    = self::arrayOr(apply_filters('asl_cpt_results', $ra['allpageposts'], $args->_id, $args), $ra['allpageposts']);
 		$rca                  -= count($ra['allpageposts']);
 		$results_count_adjust += $rca;
 
@@ -512,20 +574,7 @@ class SearchQuery {
 		);
 
 		foreach ( $results_arr as $k => $v ) {
-			$final = array();
-			foreach ( $v as $current ) {
-				$found = false;
-				foreach ( $final as $item ) {
-					if ( $item->id == $current->id && $item->blogid == $current->blogid ) { // phpcs:ignore
-						$found = true;
-						break;
-					}
-				}
-				if ( !$found ) {
-					$final[] = $current;
-				}
-			}
-			$results_arr[ $k ] = $final;
+			$results_arr[ $k ] = self::dropDuplicateResults($v);
 		}
 
 		// Order if search data is set
@@ -546,7 +595,7 @@ class SearchQuery {
 				}
 			}
 			$rca                   = count($results);
-			$results               = apply_filters('asl_results', $results, $args->_id, $args->_ajax_search, $args);
+			$results               = self::arrayOr(apply_filters('asl_results', $results, $args->_id, $args->_ajax_search, $args), $results);
 			$rca                  -= count($results);
 			$results_count_adjust += $rca;
 		} else {
@@ -555,7 +604,7 @@ class SearchQuery {
 				$results = array_merge($results, $rv);
 			}
 			$rca                   = count($results);
-			$results               = apply_filters('asl_results', $results, -1, false, $args);
+			$results               = self::arrayOr(apply_filters('asl_results', $results, -1, false, $args), $results);
 			$rca                  -= count($results);
 			$results_count_adjust += $rca;
 		}
@@ -578,7 +627,7 @@ class SearchQuery {
 			} else {
 				$results = asl_results_to_wp_obj($results, 0, $args->posts_per_page);
 			}
-			$results = apply_filters('asl_noajax_results', $results, $args->_id, false, $args);
+			$results = self::arrayOr(apply_filters('asl_noajax_results', $results, $args->_id, false, $args), $results);
 		}
 
 		if ( isset($results['groups']) ) {
@@ -664,7 +713,7 @@ class SearchQuery {
 		if ( !empty($keywords) ) {
 			$results['keywords'] = $keywords;
 			$results['nores']    = 1;
-			$results             = apply_filters('asl_only_keyword_results', $results);
+			$results             = self::arrayOr(apply_filters('asl_only_keyword_results', $results), $results);
 		}
 
 		return $results;

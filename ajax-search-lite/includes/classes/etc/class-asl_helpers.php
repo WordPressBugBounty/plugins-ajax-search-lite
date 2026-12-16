@@ -257,7 +257,8 @@ if ( !class_exists('ASL_Helpers') ) {
 			$args['has_password'] = (bool) $sd['show_password_protected_posts'];
 
 			/*----------------------- Gather Types --------------------------*/
-			// The front-end can only pick from the configured types and the front-end selector types
+			// The front-end can only pick from the configured types and the front-end selector types. The selector types
+			// count while the settings icon is off too: ASL.api('toggleSettings') opens the panel without the icon
 			$allowed_types = isset( $sd['customtypes'] ) && is_array($sd['customtypes']) ? $sd['customtypes'] : array();
 			if ( isset( $sd['selected-showcustomtypes'] ) && is_array($sd['selected-showcustomtypes']) ) {
 				$allowed_types = array_merge($allowed_types, array_column($sd['selected-showcustomtypes'], 0));
