@@ -5,7 +5,7 @@ Tags: search, better search, live search, product search, woocommerce search
 Requires at least: 3.5
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 4.14.10
+Stable tag: 4.14.11
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -139,6 +139,13 @@ notify the developers of this plugin.
 2. Administrator area – nice and smooth
 
 == Changelog ==
+= 4.14.11 =
+* Fixed: Security: hardened how shortcodes in result descriptions are handled, reported by Patchstack
+* Fixed: Security: hardened the live loading of results, reported by Patchstack. A custom results page address must lead to an ordinary page of the site
+* Fixed: The live search shows a message when the connection drops, instead of loading forever
+* Fixed: Results page with live loading: a failed request no longer removes a search bar that sits inside the results area
+* Fixed: PHP 8.5: the Google suggestions no longer log a deprecation notice
+
 = 4.14.10 =
 * New: Results page: with the search override on, filters from the theme, WooCommerce and filter plugins keep working, and the page uses the theme's own results count per page. On by default, turn it off with the "Keep the theme's and other plugins' filters on the results page?" option
 * Fixed: Statistics: searches from phones and tablets are recorded as such, no longer as desktop ones
@@ -157,13 +164,13 @@ notify the developers of this plugin.
 * Changed: Tested with WordPress 7.2
 
 = 4.14.9 =
-* Fixed: Security: hardened how shortcodes in search results content are run, reported by Patchstack
+* Fixed: Security: hardened how shortcodes in search results content are run, reported by AndrewN via Patchstack [CVE-2026-138489](https://www.cve.org/CVERecord?id=CVE-2026-138489)
 * Fixed: Right after an update, only one request at a time runs the plugin's update tasks
 * Fixed: PHP 8.3 and later: number-like custom field values in advanced title and description fields are shown as typed again (19.90 no longer shows as 19.9)
 * Changed: The inline settings script quotes every value that isn't a plain number
 
 = 4.14.8 =
-* Fixed: Security issues, including shortcodes in the search phrase running on pages with the search block, reported by Patchstack
+* Fixed: Security issues, including shortcodes in the search phrase running on pages with the search block, reported by Santh via Patchstack [CVE-2026-135910](https://www.cve.org/CVERecord?id=CVE-2026-135910)
 * Fixed: Hardened how the search query and the advanced title and description fields are built
 * Fixed: An exact keyword exception with a bracket, a slash or a plus (like "c++") no longer empties every search phrase
 * Fixed: Text without spaces, such as Chinese, Japanese or Thai text and long URLs, is shortened instead of lost in results and Google suggestions

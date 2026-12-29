@@ -810,17 +810,15 @@ if ( !function_exists('get_asl_result_field') ) {
 			return false;
 		}
 
-		if ( $field === 'all' ) {
-			if ( isset($post, $post->asl_data) ) {
-				return $post->asl_data;
-			} else {
-				return false;
-			}
-		} elseif ( isset($post, $post->asl_data) && property_exists($post->asl_data, $field) ) {
-				return $post->asl_data->{$field};
-		} else {
+		// Only the result data asl_results_to_wp_obj() put on the post object itself
+		$data = is_object($post) && property_exists($post, 'asl_data') ? $post->asl_data : null;
+		if ( !is_object($data) ) {
 			return false;
 		}
+		if ( $field === 'all' ) {
+			return $data;
+		}
+		return property_exists($data, $field) ? $data->{$field} : false;
 	}
 }
 if ( !function_exists('the_asl_result_field') ) {

@@ -1042,6 +1042,142 @@ function intervalUntilExecute(f, criteria, interval = 100, maxTries = 50) {
 
 /***/ }),
 
+/***/ 309:
+/***/ (function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   isLiveLoadResponse: function() { return /* binding */ isLiveLoadResponse; },
+/* harmony export */   isLiveLoadUrl: function() { return /* binding */ isLiveLoadUrl; },
+/* harmony export */   settingsQuery: function() { return /* binding */ settingsQuery; }
+/* harmony export */ });
+/* harmony import */ var _browser__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(540);
+
+
+const phpName = function(name) {
+  return name.replace(/^ +/, "").replace(/[ .[\]\0]/g, "_");
+};
+const hasRestRoute = function(params) {
+  for (const name of params.keys()) {
+    if (phpName(name).indexOf("rest_route") === 0) {
+      return true;
+    }
+  }
+  return false;
+};
+const pathOf = function(url) {
+  if (typeof url !== "string" || url === "") {
+    return null;
+  }
+  try {
+    return decodeURIComponent(new URL(url, location.href).pathname).toLowerCase().replace(/\/{2,}/g, "/").replace(/\/+$/, "");
+  } catch (e) {
+    return null;
+  }
+};
+const isUnder = function(path, base) {
+  return path === base || path.startsWith(base + "/");
+};
+const ownPathPrefix = function(url) {
+  if (typeof url !== "string" || url === "") {
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = new URL(url, location.href);
+  } catch (e) {
+    return null;
+  }
+  if (parsed.origin !== location.origin || hasRestRoute(parsed.searchParams)) {
+    return null;
+  }
+  const path = pathOf(parsed.href);
+  return path === null || path === "" || /\/index\.php$/.test(path) ? null : path;
+};
+const isLiveLoadUrl = function(url) {
+  if (!(0,_browser__WEBPACK_IMPORTED_MODULE_0__.isSafeUrl)(url, true)) {
+    return false;
+  }
+  let parsed;
+  try {
+    parsed = new URL(url, location.href);
+  } catch (e) {
+    return false;
+  }
+  const path = pathOf(parsed.href);
+  if (path === null) {
+    return false;
+  }
+  const segments = path + "/";
+  if (segments.includes("/wp-json/") || segments.includes("/wp-admin/") || segments.includes("/admin-ajax.php/") || hasRestRoute(parsed.searchParams)) {
+    return false;
+  }
+  const ASL = window.ASL ?? {};
+  const rest = ownPathPrefix(ASL.rest_url);
+  if (rest !== null) {
+    const home = pathOf(ASL.homeurl) ?? "";
+    if (isUnder(path, rest) || rest.startsWith(home + "/") && isUnder(path, home + "/index.php" + rest.slice(home.length))) {
+      return false;
+    }
+  }
+  for (const ajax of [ASL.ajaxurl, ASL.backend_ajaxurl]) {
+    const ajaxPath = ownPathPrefix(ajax);
+    if (ajaxPath !== null && isUnder(path, ajaxPath)) {
+      return false;
+    }
+  }
+  return true;
+};
+const isLiveLoadResponse = function(request) {
+  const type = request.getResponseHeader("Content-Type") ?? "";
+  if (!/^\s*text\/html\s*(;|$)/i.test(type)) {
+    return false;
+  }
+  return typeof request.responseURL === "string" && request.responseURL !== "" && isLiveLoadUrl(request.responseURL);
+};
+const settingsQuery = function(form) {
+  if (!form || form.nodeName !== "FORM") {
+    return "";
+  }
+  const pair = (name, value) => encodeURIComponent(name).replace(/%5B/gi, "[").replace(/%5D/gi, "]") + "=" + encodeURIComponent(value);
+  const parts = [];
+  const elements = form.elements;
+  for (let i = elements.length - 1; i >= 0; i--) {
+    const element = elements[i];
+    const name = element.name;
+    if (typeof name !== "string" || name === "") {
+      continue;
+    }
+    if (element instanceof HTMLInputElement) {
+      if (element.type === "file" || (element.type === "checkbox" || element.type === "radio") && !element.checked) {
+        continue;
+      }
+      parts.push(pair(name, element.value));
+    } else if (element instanceof HTMLTextAreaElement) {
+      parts.push(pair(name, element.value));
+    } else if (element instanceof HTMLSelectElement) {
+      if (element.type === "select-multiple") {
+        for (let j = element.options.length - 1; j >= 0; j--) {
+          if (element.options[j].selected) {
+            parts.push(pair(name, element.options[j].value));
+          }
+        }
+      } else if (element.type === "select-one") {
+        parts.push(pair(name, element.value));
+      }
+    } else if (element instanceof HTMLButtonElement) {
+      if (element.type === "reset" || element.type === "submit" || element.type === "button") {
+        parts.push(pair(name, element.value));
+      }
+    }
+  }
+  return parts.join("&");
+};
+
+
+/***/ }),
+
 /***/ 994:
 /***/ (function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
@@ -1206,6 +1342,30 @@ function isNumeric(input) {
 
 /***/ }),
 
+/***/ 505:
+/***/ (function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   sendRequest: function() { return /* binding */ sendRequest; }
+/* harmony export */ });
+/* harmony import */ var domini__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(589);
+/* harmony import */ var domini__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(domini__WEBPACK_IMPORTED_MODULE_0__);
+
+
+function sendRequest({ aborted, ...args }) {
+  const xhr = domini__WEBPACK_IMPORTED_MODULE_0___default().fn.ajax(args);
+  xhr.addEventListener("error", () => args.fail(xhr));
+  if (aborted) {
+    xhr.addEventListener("abort", aborted);
+  }
+  return xhr;
+}
+
+
+/***/ }),
+
 /***/ 271:
 /***/ (function(module, __unused_webpack_exports, __webpack_require__) {
 
@@ -1217,7 +1377,9 @@ var map = {
 	"./hooks-filters.ts": 958,
 	"./index.ts": 484,
 	"./interval-until-execute.ts": 688,
-	"./other.ts": 994
+	"./live-load.ts": 309,
+	"./other.ts": 994,
+	"./request.ts": 505
 };
 
 

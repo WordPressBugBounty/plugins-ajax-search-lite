@@ -129,5 +129,9 @@
  *          and the link helpers composeThemeColorVar / themeColorRef); FontFamilySelect takes
  *          `themeFonts` and offers them as its first group, "Theme · <name>" (composeThemeFontVar /
  *          themeFontSlug). Without the new props both render as before. No PHP change.
+ * 1.22.0 — the exclusion rules of an index keep the names of their custom fields and taxonomies (ASP #1235,
+ *          #1242): CustomFieldRuleItem::cleanFieldKey() leaves a name as it is, TaxonomyExclusionRule::cleanTaxonomy()
+ *          keeps letters of every alphabet and capitals. Both went through sanitize_key() on every read, which made
+ *          `My_Field` `my_field` and `pa_цвет` `pa_`. A rule stored with a cut name stays cut: it has to be set again.
  */
-return '1.21.0';
+return '1.22.0';

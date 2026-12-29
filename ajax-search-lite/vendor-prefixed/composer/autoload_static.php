@@ -4,7 +4,7 @@
 
 namespace AjaxSearchLite\Vendor\Composer\Autoload;
 
-class ComposerStaticInita1dabc85d60c05afbc59f243cc6b2ecf
+class ComposerStaticInit9e32c61381928f93680266d0fc51a1a1
 {
     public static $prefixLengthsPsr4 = array (
         'A' =>
@@ -110,9 +110,9 @@ class ComposerStaticInita1dabc85d60c05afbc59f243cc6b2ecf
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInita1dabc85d60c05afbc59f243cc6b2ecf::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInita1dabc85d60c05afbc59f243cc6b2ecf::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInita1dabc85d60c05afbc59f243cc6b2ecf::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit9e32c61381928f93680266d0fc51a1a1::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit9e32c61381928f93680266d0fc51a1a1::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit9e32c61381928f93680266d0fc51a1a1::$classMap;
 
         }, null, ClassLoader::class);
     }

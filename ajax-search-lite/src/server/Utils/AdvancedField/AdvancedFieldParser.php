@@ -5,11 +5,20 @@ namespace WPDRMS\ASL\Utils\AdvancedField;
 
 use InvalidArgumentException;
 use stdClass;
+use WPDRMS\ASL\Utils\AdvancedField\Types\PreparedResultFieldTypeInterface;
 use AjaxSearchLite\Vendor\WPDRMS\PluginCore\Traits\SingletonTrait;
 use AjaxSearchLite\Vendor\WPDRMS\Utils\Str;
 
 class AdvancedFieldParser {
 	use SingletonTrait;
+
+	/**
+	 * The field argument that tells the value filters whether the value is one of the result's own prepared
+	 * fields (PreparedResultFieldTypeInterface): text the result shows as it is, its content after its one
+	 * shortcode step, its title, which never has one. A filter must not run shortcodes on it. The parser always
+	 * sets it, a template can not.
+	 */
+	const PREPARED_ARG = 'asl_prepared';
 
 	/**
 	 * @var array{
@@ -163,12 +172,19 @@ class AdvancedFieldParser {
 						$val = Str::anyToString( $handler_args['callback']($field_args, $result) );
 					}
 				}
+				// For the value filters only: a field added from outside gets the arguments of its template as they are
+				$field_args[ self::PREPARED_ARG ] = false;
 
 				if ( $val === '' ) {
+					$type = null;
 					if ( $result->content_type === 'pagepost' || $result->content_type === 'attachment' ) {
-						$val = $this->post_type_field_factory->create($field, $field_args, $result)->process();
+						$type = $this->post_type_field_factory->create($field, $field_args, $result);
 					} elseif ( $result->content_type === 'user' ) {
-						$val = $this->user_type_field_factory->create($field, $field_args, $result)->process();
+						$type = $this->user_type_field_factory->create($field, $field_args, $result);
+					}
+					if ( $type !== null ) {
+						$field_args[ self::PREPARED_ARG ] = $type instanceof PreparedResultFieldTypeInterface;
+						$val                              = $type->process();
 					}
 					$val = apply_filters('asl/utils/advanced-field/raw_value', $val, $field, $result, $field_args);
 					// Another type renders as an empty field, like on the value filters below

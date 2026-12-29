@@ -147,6 +147,8 @@ var external_DoMini_default = /*#__PURE__*/__webpack_require__.n(external_DoMini
 
 
 
+
+
 const live_ASL = window.ASL;
 external_global_namespaceObject.AslPlugin.prototype.getLiveLoadAltSelectors = function() {
   return [
@@ -193,25 +195,33 @@ external_global_namespaceObject.AslPlugin.prototype.usingLiveLoader = function()
   });
   return $this._usingLiveLoader;
 };
+let firstPageUrl = "";
 external_global_namespaceObject.AslPlugin.prototype.liveLoad = function(selector, url, updateLocation, forceAjax) {
   if (selector == "body" || selector == "html") {
     console.log("Ajax Search Pro: Do not use html or body as the live loader selector.");
     return false;
   }
-  if (!(0,external_utils_namespaceObject.isSafeUrl)(url, true)) {
+  if (!(0,external_utils_namespaceObject.isLiveLoadUrl)(url)) {
     return false;
   }
   if (live_ASL.pageHTML == "") {
     if (!live_ASL._ajax_page_html) {
       live_ASL._ajax_page_html = true;
-      external_DoMini_default().fn.ajax({
-        url: location.href,
+      firstPageUrl = firstPageUrl || location.href;
+      const pageRequest = (0,external_utils_namespaceObject.sendRequest)({
+        url: firstPageUrl,
         method: "GET",
         success: function(data) {
-          live_ASL.pageHTML = data;
+          if (data !== "" && (0,external_utils_namespaceObject.isLiveLoadResponse)(pageRequest)) {
+            live_ASL.pageHTML = data;
+          } else {
+            live_ASL._ajax_page_html = false;
+          }
         },
-        // @ts-ignore
-        dataType: "html"
+        // The next search asks for it again
+        fail: function() {
+          live_ASL._ajax_page_html = false;
+        }
       });
     }
   }
@@ -262,6 +272,30 @@ external_global_namespaceObject.AslPlugin.prototype.liveLoad = function(selector
       });
     }
   }
+  function showFailure() {
+    $this.lastSuccesfulSearch = "";
+    const message = document.createElement("div");
+    message.className = "asl_live_failed";
+    message.setAttribute("role", "alert");
+    message.textContent = "This request has failed. Please check your connection.";
+    $el.find(".asl_live_failed").remove();
+    if ($el.find(".asl_m").length > 0) {
+      $el.get(0)?.prepend(message);
+    } else {
+      $el.get(0)?.replaceChildren(message);
+    }
+    $this.hideLoader();
+    if ($this.n("text").val() != "") {
+      $this.n("proclose").css({
+        display: "block"
+      });
+    }
+    release();
+  }
+  function release() {
+    $el.css("opacity", 1);
+    $this.searching = false;
+  }
   updateLocation = typeof updateLocation == "undefined" ? this.o.trigger.update_href : updateLocation;
   forceAjax = typeof forceAjax == "undefined" ? false : forceAjax;
   let altSel = this.getLiveLoadAltSelectors();
@@ -285,34 +319,40 @@ external_global_namespaceObject.AslPlugin.prototype.liveLoad = function(selector
   $el.css("opacity", 0.4);
   external_utils_namespaceObject.Hooks.applyFilters("asl/live_load/start", url, $this, selector, $el.get(0));
   if (!forceAjax && $this.n("searchsettings").find("input[name=filters_initial]").val() == 1 && $this.n("text").val() == "") {
+    const post = $this.post, phraseTyped = () => $this.post !== post || $this.n("text").val() != "";
     (0,external_utils_namespaceObject.intervalUntilExecute)(function() {
+      if (phraseTyped()) {
+        if ($this.post === post) {
+          release();
+        }
+        return;
+      }
+      if (live_ASL.pageHTML == "") {
+        showFailure();
+        return;
+      }
       process(live_ASL.pageHTML);
     }, function() {
-      return live_ASL.pageHTML != "";
-    });
+      return live_ASL.pageHTML != "" || !live_ASL._ajax_page_html || phraseTyped();
+    }, 100, Infinity);
   } else {
     $this.searching = true;
-    $this.post = external_DoMini_default().fn.ajax({
+    const request = (0,external_utils_namespaceObject.sendRequest)({
       url,
       method: "GET",
       success: function(data) {
-        process(data);
-      },
-      // @ts-ignore
-      dataType: "html",
-      fail: function(jqXHR) {
-        $el.css("opacity", 1);
-        if (jqXHR.status === 0 && jqXHR.readyState === jqXHR.UNSENT) {
+        if ((0,external_utils_namespaceObject.isLiveLoadResponse)(request)) {
+          process(data);
           return;
         }
-        $el.html("This request has failed. Please check your connection.");
+        $el.css("opacity", 1);
         $this.hideLoader();
         $this.searching = false;
-        $this.n("proclose").css({
-          display: "block"
-        });
-      }
+      },
+      fail: showFailure,
+      aborted: release
     });
+    $this.post = request;
   }
 };
 external_global_namespaceObject.AslPlugin.prototype.getCurrentLiveURL = function() {
@@ -325,7 +365,7 @@ external_global_namespaceObject.AslPlugin.prototype.getCurrentLiveURL = function
   if (location2.indexOf("?") === -1) {
     start = "?";
   }
-  let final = location2 + start + url + "&asl_active=1&asl_force_reset_pagination=1&p_asid=" + $this.o.id + "&p_asl_data=1&" + $this.n("searchsettings").find("form").serialize();
+  let final = location2 + start + url + "&asl_active=1&asl_force_reset_pagination=1&p_asid=" + $this.o.id + "&p_asl_data=1&" + (0,external_utils_namespaceObject.settingsQuery)($this.n("searchsettings").find('form[name="options"]').get(0));
   final = final.replace("?&", "?");
   return final;
 };
@@ -438,6 +478,7 @@ external_global_namespaceObject.AslPlugin.prototype.destroy = function() {
 
 
 
+
 external_global_namespaceObject.AslPlugin.prototype.isRedirectToFirstResult = function() {
   return Boolean((this.n("resultsDiv").find(".asl_res_url").length > 0 || external_DoMini_default()(".asl_es_" + this.o.id + " a").length > 0 || this.o.resPage.useAjax && external_DoMini_default()(this.o.resPage.selector + "a").length > 0) && (this.o.redirectOnClick && this.ktype == "click" && this.o.trigger.click == "first_result" || this.o.redirectOnEnter && (this.ktype == "input" || this.ktype == "keyup") && this.keycode == 13 && this.o.trigger.return == "first_result"));
 };
@@ -526,7 +567,7 @@ external_global_namespaceObject.AslPlugin.prototype.getRedirectURL = function(kt
     if (this.o.homeurl.indexOf("?") === -1 && url.indexOf("?") === -1) {
       start = "?";
     }
-    let addUrl = url + start + "asl_active=1&p_asl_data=1&" + this.n("searchsettings").find("form").serialize();
+    let addUrl = url + start + "asl_active=1&p_asl_data=1&" + (0,external_utils_namespaceObject.settingsQuery)(this.n("searchsettings").find('form[name="options"]').get(0));
     final = this.o.homeurl + addUrl;
   } else {
     final = this.o.homeurl + url;
@@ -674,7 +715,17 @@ function registerLiveSearchStatistics(phrase, aspId, deviceType, foundResults, u
 
 
 
+
 const search_ASL = window.ASL;
+function resultsHtml(response) {
+  try {
+    const answer = JSON.parse(response);
+    return answer !== null && typeof answer === "object" && "html" in answer ? answer.html ?? "" : null;
+  } catch (_e) {
+    const legacy = response.replace(/^\s*[\r\n]/gm, "").match(/___ASLSTART___(.*[\s\S]*)___ASLEND___/);
+    return legacy === null ? null : legacy[1];
+  }
+}
 external_global_namespaceObject.AslPlugin.prototype.searchAbort = function() {
   let $this = this;
   if ($this.post != null) {
@@ -729,24 +780,26 @@ external_global_namespaceObject.AslPlugin.prototype.search = function() {
   } else if ($this.o.resPage.useAjax) {
     $this.liveLoad($this.o.resPage.selector, $this.getRedirectURL());
   } else {
+    const showFailure = (status) => {
+      $this.lastSuccesfulSearch = "";
+      $this.lastSearchData = {};
+      $this.n("resdrg").html('<div class="asl_nores" role="alert">The request failed. Please check your connection!' + (status >= 400 ? " Status: " + status : "") + "</div>");
+      $this.nodes.items = $this.n("resultsDiv").find(".item");
+      $this.hideLoader();
+      $this.showResults();
+      $this.scrollToResults();
+    };
     const doAjaxSearch = () => {
-      $this.post = external_DoMini_default().fn.ajax({
+      $this.post = (0,external_utils_namespaceObject.sendRequest)({
         "url": search_ASL.ajaxurl,
         "method": "POST",
         "data": data,
         "success": function(r) {
-          let htmlContent;
-          try {
-            const jsonResp = JSON.parse(r);
-            htmlContent = jsonResp.html ?? "";
-          } catch (_e) {
-            const cleanResponse = r.replace(/^\s*[\r\n]/gm, "").match(/___ASLSTART___(.*[\s\S]*)___ASLEND___/);
-            if (cleanResponse === null) {
-              $this.hideLoader();
-              console.warn("The response inner data is missing!");
-              return;
-            }
-            htmlContent = cleanResponse[1];
+          let htmlContent = resultsHtml(r);
+          if (htmlContent === null) {
+            console.warn("The response inner data is missing!");
+            showFailure(200);
+            return;
           }
           htmlContent = external_utils_namespaceObject.Hooks.applyFilters("asl/search/html", htmlContent);
           $this.n("resdrg").html("");
@@ -806,13 +859,9 @@ external_global_namespaceObject.AslPlugin.prototype.search = function() {
           }
           external_utils_namespaceObject.Hooks.applyFilters("asl/search/end", $this, data);
         },
-        "fail": function(jqXHR) {
-          $this.n("resdrg").html("");
-          $this.n("resdrg").html('<div class="asl_nores">The request failed. Please check your connection! Status: ' + jqXHR.status + "</div>");
-          $this.nodes.items = $this.n("resultsDiv").find(".item");
-          $this.hideLoader();
-          $this.showResults();
-          $this.scrollToResults();
+        "fail": (xhr) => showFailure(xhr.status),
+        "aborted": function() {
+          $this.searching = false;
         }
       });
     };
@@ -865,6 +914,7 @@ external_global_namespaceObject.AslPlugin.prototype.search = function() {
 /* unused harmony import specifier */ var api_AslPlugin;
 
 
+
 external_global_namespaceObject.AslPlugin.prototype.searchFor = function(phrase) {
   if (typeof phrase != "undefined") {
     this.n("text").val(phrase);
@@ -906,7 +956,7 @@ external_global_namespaceObject.AslPlugin.prototype.getStateURL = function() {
   url = url.slice(-1) == "?" ? url.slice(0, -1) : url;
   url = url.slice(-1) == "&" ? url.slice(0, -1) : url;
   sep = url.indexOf("?") > 1 ? "&" : "?";
-  return url + sep + "p_asid=" + this.o.id + "&p_asl_data=1&" + this.n("searchsettings").find("form").serialize();
+  return url + sep + "p_asid=" + this.o.id + "&p_asl_data=1&" + (0,external_utils_namespaceObject.settingsQuery)(this.n("searchsettings").find('form[name="options"]').get(0));
 };
 external_global_namespaceObject.AslPlugin.prototype.filtersInitial = function() {
   return this.n("searchsettings").find("input[name=filters_initial]").val() == 1;

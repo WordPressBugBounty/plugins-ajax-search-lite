@@ -3,7 +3,7 @@
         'name' => 'wpdreams/ajax-search-lite',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '964f3ba41a47e14a06a8f7b36899a8ff21f238f6',
+        'reference' => '9dd07cc555c864e839cc7f4ecb894c041b256bb9',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,9 +11,9 @@
     ),
     'versions' => array(
         'wpdreams/admin-ui' => array(
-            'pretty_version' => 'v1.21.0',
-            'version' => '1.21.0.0',
-            'reference' => 'c095022ec03e7b0ec8e6dd6ccbfc08e2b5454d42',
+            'pretty_version' => 'v1.22.0',
+            'version' => '1.22.0.0',
+            'reference' => 'ff9ee8760b7836278f87128dddc43bcf698be7e9',
             'type' => 'library',
             'install_path' => __DIR__ . '/../wpdreams/admin-ui',
             'aliases' => array(),
@@ -22,7 +22,7 @@
         'wpdreams/ajax-search-lite' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '964f3ba41a47e14a06a8f7b36899a8ff21f238f6',
+            'reference' => '9dd07cc555c864e839cc7f4ecb894c041b256bb9',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

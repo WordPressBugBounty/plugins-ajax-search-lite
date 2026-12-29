@@ -13,6 +13,7 @@ namespace WPDRMS\ASL\Search;
 use WPDRMS\ASL\Compatibility\ORM\CompatibilityOptions;
 use WP_Post;
 use WPDRMS\ASL\Utils\AdvancedField\AdvancedFieldParser;
+use WPDRMS\ASL\Utils\Brackets;
 use WPDRMS\ASL\Utils\PostContext;
 use WPDRMS\ASL\Utils\RequestLanguage;
 use AjaxSearchLite\Vendor\WPDRMS\Utils\Html;
@@ -1699,7 +1700,15 @@ class SearchPostTypes extends AbstractSearch {
 					) {
 						return $value;
 					}
-					$value      = $this->resultShortcodes($value, $result_id, $sd['shortcode_op'] === 'remove');
+					/*
+					 * A raw field (a custom field, ...) goes through the result's shortcode step once, like its
+					 * content did. The result's own prepared fields ({result_field}, {descriptionfield}, ...) are
+					 * its finished text: the content had its step, and what a shortcode printed there is text,
+					 * whoever wrote it; the title never has one, as on its own page.
+					 */
+					if ( empty($field_args[ AdvancedFieldParser::PREPARED_ARG ]) ) {
+						$value = $this->resultShortcodes($value, $result_id, $sd['shortcode_op'] === 'remove');
+					}
 					$strip_tags = $field_args['strip_tags'] ?? 1;
 					if ( !$strip_tags ) {
 						return $value;
@@ -1718,6 +1727,12 @@ class SearchPostTypes extends AbstractSearch {
 			}
 
 			$r->content = wd_closetags( $r->content );
+			/*
+			 * The content is rendered: what its shortcodes printed is text from here on, also for a later pass by a
+			 * theme, a page builder or the_content of the results page (asl_results_to_wp_obj()). Last, so no cut
+			 * above splits a reference.
+			 */
+			$r->content = Brackets::inert( $r->content );
 
 			// --------------------------------- DATE -----------------------------------
 			if ( $sd['showdate'] ) {

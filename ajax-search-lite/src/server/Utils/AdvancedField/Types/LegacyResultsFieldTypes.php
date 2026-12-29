@@ -4,7 +4,7 @@ namespace WPDRMS\ASL\Utils\AdvancedField\Types;
 
 use stdClass;
 
-class LegacyResultsFieldTypes implements AdvancedFieldTypeInterface {
+class LegacyResultsFieldTypes implements PreparedResultFieldTypeInterface {
 	private string $field;
 	private ?stdClass $result;
 	private ?string $date_format;

@@ -489,11 +489,21 @@ if ( !class_exists('WD_ASL_SearchOverride_Filter') ) {
 			return apply_filters('asl_query_is_search', $is_search, $wp_query);
 		}
 
+		/**
+		 * The link of a result on the results page, which asl_results_to_wp_obj() puts on the result's post object.
+		 *
+		 * Only that property of the object itself counts, and the link goes out cleaned for a URL.
+		 *
+		 * @param string|mixed $url
+		 * @param mixed        $post the post object; page_link passes the post's ID
+		 * @return string|mixed
+		 */
 		public function fixUrls( $url, $post = null ) {
-			if ( isset($post->asl_guid) ) {
-				return $post->asl_guid;
+			if ( !is_object($post) || !property_exists($post, 'asl_guid') || !is_string($post->asl_guid) ) {
+				return $url;
 			}
-			return $url;
+			$link = str_replace("'", '%27', esc_url_raw($post->asl_guid));
+			return $link !== '' ? $link : $url;
 		}
 
 		// ------------------------------------------------------------
